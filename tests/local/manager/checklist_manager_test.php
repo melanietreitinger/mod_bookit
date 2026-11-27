@@ -169,23 +169,27 @@ final class checklist_manager_test extends advanced_testcase {
      * Assignable checklist roles exclude Observer; strip removes Observer ids.
      */
     public function test_assignable_roles_exclude_observer(): void {
-        $all = checklist_manager::get_bookit_roles();
-        $assignable = checklist_manager::get_assignable_checklist_roles();
+        global $DB;
 
-        $allshort = array_map(static fn($r) => $r->shortname, $all);
-        $assignshort = array_map(static fn($r) => $r->shortname, $assignable);
+        $this->resetAfterTest(true);
 
-        if (in_array('bookit_observer', $allshort, true)) {
-            $this->assertNotContains('bookit_observer', $assignshort);
-            $observerid = checklist_manager::get_observer_role_id();
-            $this->assertNotNull($observerid);
-            $stripped = checklist_manager::strip_observer_roleids([(int)$observerid, 999]);
-            $this->assertSame([999], $stripped);
-        } else {
-            $this->assertSame($allshort, $assignshort);
-            $this->assertNull(checklist_manager::get_observer_role_id());
-            $this->assertSame([1, 2], checklist_manager::strip_observer_roleids([1, 2]));
+        // The roles are created here so the assertions never depend on what happens to be installed.
+        foreach (['bookit_observer' => 'Observer', 'bookit_serviceteam' => 'Service team'] as $shortname => $name) {
+            if (!$DB->record_exists('role', ['shortname' => $shortname])) {
+                create_role($name, $shortname, '');
+            }
         }
+
+        $allshort = array_map(static fn($r) => $r->shortname, checklist_manager::get_bookit_roles());
+        $assignshort = array_map(static fn($r) => $r->shortname, checklist_manager::get_assignable_checklist_roles());
+
+        $this->assertContains('bookit_observer', $allshort);
+        $this->assertNotContains('bookit_observer', $assignshort);
+        $this->assertContains('bookit_serviceteam', $assignshort);
+
+        $observerid = checklist_manager::get_observer_role_id();
+        $this->assertNotNull($observerid);
+        $this->assertSame([999], checklist_manager::strip_observer_roleids([(int)$observerid, 999]));
     }
 
     /**

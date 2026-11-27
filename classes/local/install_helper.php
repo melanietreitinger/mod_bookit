@@ -773,7 +773,8 @@ class install_helper {
                     }
                 }
 
-                $roles = \mod_bookit\local\manager\checklist_manager::get_bookit_roles();
+                // Observers see no booking details, so only assignable roles are used.
+                $roles = \mod_bookit\local\manager\checklist_manager::get_assignable_checklist_roles();
                 if (!empty($roles)) {
                     $roleids = array_map('strval', array_column($roles, 'id'));
 
