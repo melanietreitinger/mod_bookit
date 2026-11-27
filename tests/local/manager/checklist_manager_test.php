@@ -193,6 +193,36 @@ final class checklist_manager_test extends advanced_testcase {
     }
 
     /**
+     * A list of room ids covers all rooms when every existing room is part of it.
+     */
+    public function test_covers_all_rooms(): void {
+        global $DB;
+
+        $this->resetAfterTest(true);
+
+        // Start without the room of the fresh-install baseline. Without any room nothing can be valid for all rooms.
+        $DB->delete_records('bookit_room');
+        $this->assertFalse(checklist_manager::covers_all_rooms([]));
+        $this->assertFalse(checklist_manager::covers_all_rooms([1, 2]));
+
+        /** @var \mod_bookit_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_bookit');
+        $first = $generator->create_room(['name' => 'All rooms A', 'shortname' => 'ALA']);
+        $second = $generator->create_room(['name' => 'All rooms B', 'shortname' => 'ALB']);
+        $removed = $generator->create_room(['name' => 'All rooms removed', 'shortname' => 'ALR']);
+        $DB->delete_records('bookit_room', ['id' => $removed]);
+
+        $this->assertTrue(checklist_manager::covers_all_rooms([$first, $second]));
+        $this->assertTrue(checklist_manager::covers_all_rooms([(string)$second, (string)$first]));
+        $this->assertFalse(checklist_manager::covers_all_rooms([$first]));
+        $this->assertFalse(checklist_manager::covers_all_rooms([]));
+
+        // An assignment to a room that no longer exists neither helps nor hurts.
+        $this->assertTrue(checklist_manager::covers_all_rooms([$first, $second, $removed]));
+        $this->assertFalse(checklist_manager::covers_all_rooms([$first, $removed]));
+    }
+
+    /**
      * An active item of the default checklist is assigned once a booking is confirmed.
      */
     public function test_confirmed_booking_assigns_active_item(): void {

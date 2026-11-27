@@ -331,6 +331,9 @@ class bookit_checklist_item implements named_templatable, \renderable {
             ];
         }
 
+        // Same rule as after saving the item form, so the room column does not change on reload.
+        $data->isallrooms = checklist_manager::covers_all_rooms($this->roomids ?? []);
+
         $data->roleids = json_encode($this->roleids);
         $data->rolenames = [];
 

@@ -317,6 +317,27 @@ class checklist_manager {
     }
 
     /**
+     * Tell whether a list of room ids covers every existing room.
+     *
+     * A checklist item is valid for all rooms when at least one room exists and each existing
+     * room is assigned to it. Ids of rooms that no longer exist are ignored.
+     *
+     * @param array $roomids Room ids assigned to a checklist item
+     * @return bool
+     * @throws dml_exception
+     */
+    public static function covers_all_rooms(array $roomids): bool {
+        global $DB;
+
+        $existingids = array_map('intval', $DB->get_fieldset_select('bookit_room', 'id', ''));
+        if (empty($existingids)) {
+            return false;
+        }
+
+        return empty(array_diff($existingids, array_map('intval', $roomids)));
+    }
+
+    /**
      * Get the readable name for a checklist item state.
      *
      * @param int $state The state value

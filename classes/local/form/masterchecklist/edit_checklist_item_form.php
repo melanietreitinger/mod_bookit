@@ -358,8 +358,7 @@ class edit_checklist_item_form extends dynamic_form {
                 'textclass' => $room->textclass,
             ]);
         }
-        $totalrooms = count(checklist_manager::get_bookit_rooms());
-        $fields['isallrooms'] = $totalrooms > 0 && count($data['roomids']) === $totalrooms;
+        $fields['isallrooms'] = checklist_manager::covers_all_rooms($data['roomids']);
 
         $fields['rolenames'] = [];
         foreach ($data['roleids'] as $roleid) {
