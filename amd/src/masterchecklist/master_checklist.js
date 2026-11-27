@@ -266,6 +266,7 @@ export default class extends BaseComponent {
                 roomNames.push({
                     'roomid': room.roomid,
                     'roomname': room.roomname,
+                    'shortname': room.shortname,
                     'eventcolor': room.eventcolor,
                     'textclass': room.textclass,
                 });

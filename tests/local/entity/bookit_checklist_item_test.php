@@ -491,4 +491,55 @@ final class bookit_checklist_item_test extends advanced_testcase {
         $this->assertEquals('#00FF00', $data->roomnames[1]['eventcolor']);
         $this->assertEquals('text-dark', $data->roomnames[1]['textclass']);
     }
+
+    /**
+     * The export marks an item as valid for all rooms exactly when every existing room is assigned.
+     */
+    public function test_export_for_template_marks_items_for_all_rooms(): void {
+        global $DB;
+
+        $this->resetAfterTest(true);
+        $this->setAdminUser();
+
+        // Only the two rooms of this test exist, not the room of the fresh-install baseline.
+        $DB->delete_records('bookit_room');
+
+        /** @var \mod_bookit_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_bookit');
+        $firstroom = $generator->create_room(['name' => 'All rooms export A', 'shortname' => 'ARA']);
+        $secondroom = $generator->create_room(['name' => 'All rooms export B', 'shortname' => 'ARB']);
+
+        $renderer = $this->getMockBuilder(\renderer_base::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $export = static function (array $roomids) use ($renderer): \stdClass {
+            $item = new bookit_checklist_item(
+                1,
+                1,
+                1,
+                null,
+                $roomids,
+                [],
+                'All rooms item',
+                '',
+                1,
+                null,
+                1,
+                1,
+                null,
+                0,
+                null,
+                null,
+                time(),
+                time()
+            );
+            return $item->export_for_template($renderer);
+        };
+
+        // Room ids are stored as strings by the form and as integers by the generator.
+        $this->assertTrue($export([(string)$firstroom, (string)$secondroom])->isallrooms);
+        $this->assertTrue($export([$secondroom, $firstroom])->isallrooms);
+        $this->assertFalse($export([$firstroom])->isallrooms);
+        $this->assertFalse($export([])->isallrooms);
+    }
 }
