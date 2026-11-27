@@ -168,6 +168,7 @@ class event_resources_checklist_catalog implements renderable, templatable {
             $itemdata->availableamount  = $availableamount;
             $itemdata->amountirrelevant = $amountirrelevant;
             $itemdata->status           = $status->value;
+            $itemdata->statusnote       = (string)$eventresource->get_statusnote();
             $itemdata->duedate          = $duedate;
             $itemdata->canmanage        = (int)$this->canmanage;
             $itemdata->cmid             = $this->cmid;

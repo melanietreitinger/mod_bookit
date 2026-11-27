@@ -25,8 +25,6 @@
 
 namespace mod_bookit\local\form\resource;
 
-use mod_bookit\local\manager\event_manager;
-
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -80,9 +78,7 @@ class view_event_resources_form extends \moodleform {
                 $bookedamount = $bookedinfo['amount'];
                 $bookedstatus = $bookedinfo['status'];
 
-                $badgeclass  = 'badge ' . event_manager::get_resource_status_bootstrap_badge_class($bookedstatus);
-                $statuslabel = event_manager::get_resource_status_label($bookedstatus);
-                $html        = '<span class="' . $badgeclass . '">' . $statuslabel . '</span>';
+                $html = \mod_bookit\output\booking_status_cell::resource_status_badge_html($bookedstatus);
 
                 if (!$resource['amountirrelevant']) {
                     $html .= '<span class="ms-3">'

@@ -73,6 +73,27 @@ class behat_mod_bookit extends behat_base {
     }
 
     /**
+     * Opens the resources page of a booking.
+     *
+     * @When I open the Bookit event resources of :eventname for :activity
+     * @param string $eventname
+     * @param string $activity
+     */
+    public function i_open_the_bookit_event_resources_of_for(string $eventname, string $activity): void {
+        global $DB;
+
+        $bookit = $DB->get_record('bookit', ['name' => $activity], 'id, course', MUST_EXIST);
+        $cm = get_coursemodule_from_instance('bookit', $bookit->id, $bookit->course, false, MUST_EXIST);
+        $eventid = (int)$DB->get_field_sql(
+            'SELECT id FROM {bookit_event} WHERE ' . $DB->sql_compare_text('name') . ' = ' . $DB->sql_compare_text(':name'),
+            ['name' => $eventname],
+            MUST_EXIST
+        );
+        $url = new moodle_url('/mod/bookit/view/event_resources.php', ['id' => $cm->id, 'eventid' => $eventid]);
+        $this->getSession()->visit($this->locate_path($url->out_as_local_url(false)));
+    }
+
+    /**
      * Opens the Bookit overview with an explicit booking-status filter only.
      *
      * @When I open the Bookit overview :tab for :activity with booking status filter :statuses

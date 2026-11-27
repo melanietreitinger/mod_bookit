@@ -388,4 +388,88 @@ final class resource_notification_manager_test extends advanced_testcase {
             'timemodified'     => time(),
         ]);
     }
+
+    /**
+     * The reason of a rejection is part of the message body.
+     */
+    public function test_notify_includes_reason_for_rejected(): void {
+        $booker = $this->getDataGenerator()->create_user();
+        $eventid = $this->create_test_event($booker->id);
+        $resourceid = $this->create_test_resource();
+
+        $sink = $this->redirectMessages();
+        resource_notification_manager::notify_status_changed(
+            $this->cmid,
+            $eventid,
+            $resourceid,
+            bookit_resource_status::REJECTED,
+            'Already booked elsewhere'
+        );
+        $messages = $sink->get_messages();
+        $sink->close();
+
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString(
+            get_string('resources:statusnote_rejected', 'mod_bookit') . ': Already booked elsewhere',
+            $messages[0]->fullmessage
+        );
+    }
+
+    /**
+     * The note of an in-progress resource is part of the message body under its own label.
+     */
+    public function test_notify_includes_note_for_inprogress(): void {
+        $booker = $this->getDataGenerator()->create_user();
+        $eventid = $this->create_test_event($booker->id);
+        $resourceid = $this->create_test_resource();
+
+        $sink = $this->redirectMessages();
+        resource_notification_manager::notify_status_changed(
+            $this->cmid,
+            $eventid,
+            $resourceid,
+            bookit_resource_status::INPROGRESS,
+            'Waiting for the supplier'
+        );
+        $messages = $sink->get_messages();
+        $sink->close();
+
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString(
+            get_string('resources:statusnote_inprogress', 'mod_bookit') . ': Waiting for the supplier',
+            $messages[0]->fullmessage
+        );
+    }
+
+    /**
+     * Without a note the body is the plain status sentence; statuses without a text field ignore a note.
+     */
+    public function test_notify_without_note_keeps_plain_body(): void {
+        $booker = $this->getDataGenerator()->create_user();
+        $eventid = $this->create_test_event($booker->id);
+        $resourceid = $this->create_test_resource();
+
+        $sink = $this->redirectMessages();
+        resource_notification_manager::notify_status_changed(
+            $this->cmid,
+            $eventid,
+            $resourceid,
+            bookit_resource_status::REJECTED
+        );
+        resource_notification_manager::notify_status_changed(
+            $this->cmid,
+            $eventid,
+            $resourceid,
+            bookit_resource_status::CONFIRMED,
+            'Ignored text'
+        );
+        $messages = $sink->get_messages();
+        $sink->close();
+
+        $this->assertCount(2, $messages);
+        foreach ($messages as $message) {
+            $this->assertStringNotContainsString("\n", $message->fullmessage);
+            $this->assertStringNotContainsString('Ignored text', $message->fullmessage);
+        }
+    }
 }

@@ -29,9 +29,11 @@ use advanced_testcase;
 use context_module;
 use mod_bookit\form\edit_event_form;
 use mod_bookit\local\entity\bookit_event;
+use mod_bookit\local\entity\resource\bookit_resource_status;
 use mod_bookit\local\install_helper;
 use mod_bookit\local\manager\event_access_manager;
 use mod_bookit\local\manager\event_manager;
+use mod_bookit\local\manager\event_resource_manager;
 use MoodleQuickForm;
 
 /**
@@ -820,5 +822,75 @@ final class edit_event_form_support_resources_test extends advanced_testcase {
 
         $this->assertTrue($mform->elementExists('resourcestatus_' . $this->resourceid));
         $this->assertFalse($mform->elementExists('checkbox_' . $this->resourceid));
+    }
+
+    /**
+     * A completed booking shows the resource status in the shared colours together with the reason.
+     *
+     * @return void
+     */
+    public function test_booker_accepted_shows_status_colour_and_reason(): void {
+        $bookingperson = $this->getDataGenerator()->create_user();
+        $context = $this->create_participant_context();
+        $this->getDataGenerator()->enrol_user((int)$bookingperson->id, $context->get_course_context()->instanceid);
+        $this->assign_participant_role($context, (int)$bookingperson->id);
+
+        $event = $this->create_event_with_resources(
+            $context,
+            (int)$bookingperson->id,
+            null,
+            event_access_manager::BOOKINGSTATUS_CONFIRMED,
+            [$this->resourceid => 2]
+        );
+        $this->setAdminUser();
+        event_resource_manager::update_status(
+            (int)$event->id,
+            $this->resourceid,
+            bookit_resource_status::REJECTED,
+            'Hall is <closed>'
+        );
+
+        $form = $this->create_rendered_form($context, (int)$event->id, (int)$bookingperson->id);
+        $html = $this->get_mform($form)->getElement('resourcestatus_' . $this->resourceid)->toHtml();
+
+        $colors = event_manager::get_booking_status_colors()[event_access_manager::BOOKINGSTATUS_REJECTED];
+        $this->assertStringContainsString('background-color:' . $colors['bg'] . ';', $html);
+        $this->assertStringContainsString(get_string('resources:statusnote_rejected', 'mod_bookit') . ':', $html);
+        $this->assertStringContainsString('Hall is &lt;closed&gt;', $html);
+    }
+
+    /**
+     * Saving the booking again keeps the status and the note of resources that stay booked.
+     *
+     * @return void
+     */
+    public function test_resaving_booking_keeps_status_note(): void {
+        global $DB;
+
+        $bookingperson = $this->getDataGenerator()->create_user();
+        $context = $this->create_service_context((int)$bookingperson->id);
+
+        $event = $this->create_event_with_resources(
+            $context,
+            (int)$bookingperson->id,
+            null,
+            event_access_manager::BOOKINGSTATUS_NEW,
+            [$this->resourceid => 2]
+        );
+        event_resource_manager::update_status(
+            (int)$event->id,
+            $this->resourceid,
+            bookit_resource_status::INPROGRESS,
+            'Stock is being checked'
+        );
+
+        $again = bookit_event::from_database((int)$event->id);
+        $again->resources = [(object)['resourceid' => $this->resourceid, 'amount' => 3]];
+        $again->save((int)$bookingperson->id);
+
+        $record = $DB->get_record('bookit_event_resource', ['eventid' => $event->id, 'resourceid' => $this->resourceid]);
+        $this->assertEquals(3, $record->amount);
+        $this->assertSame(bookit_resource_status::INPROGRESS->value, $record->status);
+        $this->assertSame('Stock is being checked', $record->statusnote);
     }
 }

@@ -19,6 +19,8 @@ import {get_strings as getStrings} from 'core/str';
 
 const BOOKING_STATUS_SELECTOR = 'select[data-action="update-booking-status"]';
 const RESOURCE_STATUS_SELECTOR = 'select[data-action="update-status"]';
+const RESOURCE_NOTE_SAVE_SELECTOR = 'button[data-action="save-resource-status-note"]';
+const RESOURCE_ROW_SELECTOR = '[data-region="event-resources-checklist-item-row"]';
 const CANCEL_OVERVIEW_SELECTOR = 'button[data-action="cancel-booking-from-overview"]';
 const REACTIVATE_OVERVIEW_SELECTOR = 'button[data-action="reactivate-booking-from-overview"]';
 
@@ -79,12 +81,65 @@ const updateBookingStatus = (control, status) => {
 };
 
 /**
+ * Show the note field for statuses that have one and label it for the given status.
+ *
+ * @param {HTMLElement|null} row Resource row
+ * @param {string} status Saved resource status
+ * @param {string} note Saved note or reason
+ */
+const syncResourceNote = (row, status, note) => {
+    const region = row?.querySelector('[data-region="resource-status-note"]');
+    if (!region) {
+        return;
+    }
+    const labels = {inprogress: region.dataset.labelInprogress, rejected: region.dataset.labelRejected};
+    region.classList.toggle('d-none', !(status in labels));
+    region.querySelector('[data-region="resource-status-note-label"]').textContent = labels[status] || '';
+    region.querySelector('[data-region="resource-status-note-input"]').value = note;
+    region.querySelector('[data-region="resource-status-note-saved"]').classList.add('d-none');
+};
+
+/**
+ * Save the note or reason of a resource without changing its status.
+ *
+ * @param {HTMLButtonElement} button
+ */
+const saveResourceNote = (button) => {
+    const row = button.closest(RESOURCE_ROW_SELECTOR);
+    const select = row?.querySelector(RESOURCE_STATUS_SELECTOR);
+    const region = button.closest('[data-region="resource-status-note"]');
+    const input = region?.querySelector('[data-region="resource-status-note-input"]');
+    if (!row || !select || !input) {
+        return;
+    }
+    button.disabled = true;
+    Ajax.call([{
+        methodname: 'mod_bookit_update_event_resource_status',
+        args: {
+            cmid: Number(select.dataset.cmid || 0),
+            eventid: Number(select.dataset.eventid || 0),
+            resourceid: Number(row.dataset.itemResourceid || 0),
+            status: row.dataset.itemStatus || select.value,
+            note: input.value,
+        },
+    }])[0].then((response) => {
+        input.value = response.note;
+        region.querySelector('[data-region="resource-status-note-saved"]').classList.remove('d-none');
+        button.disabled = false;
+        return null;
+    }).catch((error) => {
+        button.disabled = false;
+        exception(error);
+    });
+};
+
+/**
  * Persist a resource status change.
  *
  * @param {HTMLSelectElement} select
  */
 const updateResourceStatus = (select) => {
-    const row = select.closest('[data-region="event-resources-checklist-item-row"]');
+    const row = select.closest(RESOURCE_ROW_SELECTOR);
     const previous = row?.dataset.itemStatus || select.value;
     select.disabled = true;
     Ajax.call([{
@@ -95,9 +150,11 @@ const updateResourceStatus = (select) => {
             resourceid: Number(row?.dataset.itemResourceid || 0),
             status: select.value,
         },
-    }])[0].then(() => {
+    }])[0].then((response) => {
         applyColor(select);
         select.disabled = false;
+        // A status change drops the previous note on the server, so the field starts empty.
+        syncResourceNote(row, select.value, response.note);
         if (row) {
             row.dataset.itemStatus = select.value;
             row.dispatchEvent(new CustomEvent('bookit-resource-status-saved', {
@@ -133,6 +190,12 @@ export const init = () => {
     });
 
     document.addEventListener('click', (event) => {
+        const notebutton = event.target.closest(RESOURCE_NOTE_SAVE_SELECTOR);
+        if (notebutton) {
+            event.preventDefault();
+            saveResourceNote(notebutton);
+            return;
+        }
         const button = event.target.closest(`${CANCEL_OVERVIEW_SELECTOR}, ${REACTIVATE_OVERVIEW_SELECTOR}`);
         if (!button) {
             return;

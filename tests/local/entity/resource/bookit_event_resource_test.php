@@ -133,4 +133,33 @@ final class bookit_event_resource_test extends advanced_testcase {
         $this->assertEquals(bookit_resource_status::INPROGRESS, $entity->get_status());
         $this->assertEquals(5, $entity->get_usermodified());
     }
+
+    /**
+     * Only in progress and rejected carry a free-text field.
+     */
+    public function test_status_allows_note(): void {
+        $this->assertFalse(bookit_resource_status::REQUESTED->allows_note());
+        $this->assertFalse(bookit_resource_status::CONFIRMED->allows_note());
+        $this->assertTrue(bookit_resource_status::INPROGRESS->allows_note());
+        $this->assertTrue(bookit_resource_status::REJECTED->allows_note());
+    }
+
+    /**
+     * The status note defaults to null and is read from the record.
+     */
+    public function test_statusnote(): void {
+        $entity = new bookit_event_resource();
+        $this->assertNull($entity->get_statusnote());
+
+        $entity->set_statusnote('Being prepared');
+        $this->assertSame('Being prepared', $entity->get_statusnote());
+
+        $record = new \stdClass();
+        $record->id = 1;
+        $record->eventid = 10;
+        $record->resourceid = 2;
+        $record->status = bookit_resource_status::REJECTED->value;
+        $record->statusnote = 'Out of order';
+        $this->assertSame('Out of order', bookit_event_resource::from_record($record)->get_statusnote());
+    }
 }

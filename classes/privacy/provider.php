@@ -165,6 +165,7 @@ class provider implements
                 'resourceid' => 'privacy:metadata:bookit_event_resource:resourceid',
                 'amount' => 'privacy:metadata:bookit_event_resource:amount',
                 'status' => 'privacy:metadata:bookit_event_resource:status',
+                'statusnote' => 'privacy:metadata:bookit_event_resource:statusnote',
                 'usermodified' => 'privacy:metadata:usermodified',
                 'timecreated' => 'privacy:metadata:timecreated',
                 'timemodified' => 'privacy:metadata:timemodified',

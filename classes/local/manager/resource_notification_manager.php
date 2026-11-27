@@ -51,6 +51,7 @@ class resource_notification_manager {
      * @param int $eventid Bookit event ID
      * @param int $resourceid Resource ID whose status changed
      * @param bookit_resource_status $status New status value
+     * @param string|null $note Note (in progress) or reason (rejected) to include in the message
      * @return int Number of messages sent
      * @throws dml_exception
      */
@@ -58,7 +59,8 @@ class resource_notification_manager {
         int $cmid,
         int $eventid,
         int $resourceid,
-        bookit_resource_status $status
+        bookit_resource_status $status,
+        ?string $note = null
     ): int {
         global $DB;
 
@@ -82,6 +84,7 @@ class resource_notification_manager {
         }
 
         $statuslabel = event_manager::get_resource_status_label($status->value);
+        $note = $status->allows_note() ? trim((string)$note) : '';
         $contexturl  = new moodle_url(
             '/mod/bookit/view/event_resources.php',
             ['id' => $cmid, 'eventid' => $eventid]
@@ -107,6 +110,11 @@ class resource_notification_manager {
 
             $subject = get_string('resources:notification_status_changed_subject', 'mod_bookit', $a);
             $body    = get_string('resources:notification_status_changed_body', 'mod_bookit', $a);
+            if ($note !== '') {
+                $a->notelabel = get_string('resources:statusnote_' . $status->value, 'mod_bookit');
+                $a->note = $note;
+                $body .= "\n\n" . get_string('resources:notification_status_changed_note', 'mod_bookit', $a);
+            }
 
             force_current_language($oldlang);
 
