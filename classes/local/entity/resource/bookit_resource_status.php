@@ -39,4 +39,13 @@ enum bookit_resource_status: string {
     case CONFIRMED  = 'confirmed';
     case INPROGRESS = 'inprogress';
     case REJECTED   = 'rejected';
+
+    /**
+     * Whether a free-text note (in progress) or reason (rejected) can be stored for this status.
+     *
+     * @return bool
+     */
+    public function allows_note(): bool {
+        return $this === self::INPROGRESS || $this === self::REJECTED;
+    }
 }

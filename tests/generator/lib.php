@@ -230,7 +230,7 @@ class mod_bookit_generator extends testing_module_generator {
     /**
      * Link a catalog resource to an event for testing.
      *
-     * @param array $link event_name, resource_name, optional amount
+     * @param array $link event_name, resource_name, optional amount, status, statusnote
      * @return int Inserted event_resource id
      */
     final public function create_event_resource(array $link): int {
@@ -258,6 +258,7 @@ class mod_bookit_generator extends testing_module_generator {
             'resourceid' => $resourceid,
             'amount' => (int)($link['amount'] ?? 1),
             'status' => $link['status'] ?? 'requested',
+            'statusnote' => $link['statusnote'] ?? null,
             'usermodified' => 2,
             'timecreated' => time(),
             'timemodified' => time(),

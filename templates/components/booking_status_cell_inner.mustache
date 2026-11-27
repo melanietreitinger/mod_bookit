@@ -19,6 +19,9 @@
     Inner markup for the shared booking / resource status cell (no table wrapper).
 
     Context variables: see booking_status_cell::export_for_template().
+    Resource rows add the note or reason of the status: a labelled text for readers
+    (hasstatusnote, notelabel, statusnote) and a text field with a save button for the
+    service team (shownoteeditor), visible only while the status has such a field (noteallowed).
 
     Example context (json):
     {
@@ -51,6 +54,23 @@
     {{/options}}
 </select>
 <div class="small text-muted mt-1">{{statusgrouptext}}</div>
+{{#shownoteeditor}}
+<div class="mod-bookit-status-note mt-2{{^noteallowed}} d-none{{/noteallowed}}"
+     data-region="resource-status-note"
+     data-label-inprogress="{{notelabelinprogress}}"
+     data-label-rejected="{{notelabelrejected}}">
+    <label class="small font-weight-bold mb-1" for="mod-bookit-status-note-{{itemid}}"
+           data-region="resource-status-note-label">{{notelabel}}</label>
+    <textarea class="form-control form-control-sm" id="mod-bookit-status-note-{{itemid}}" rows="2"
+              maxlength="{{notemaxlength}}" data-region="resource-status-note-input">{{statusnote}}</textarea>
+    <button type="button" class="btn btn-secondary btn-sm mt-1" data-action="save-resource-status-note">
+        {{#str}}savechanges, core{{/str}}
+    </button>
+    <span class="small text-success ml-2 d-none" role="status" data-region="resource-status-note-saved">
+        {{#str}}changessaved, core{{/str}}
+    </span>
+</div>
+{{/shownoteeditor}}
 {{#showhistorysummary}}
 <div class="small text-muted mt-1">{{latesthistorysummary}}</div>
 {{/showhistorysummary}}
@@ -88,6 +108,10 @@
     <div class="font-weight-bold">{{statustext}}</div>
     <div class="small">{{statusgrouptext}}</div>
 </div>
+{{#hasstatusnote}}
+<div class="small mt-1 mod-bookit-status-note-text"
+     data-region="resource-status-note-text"><strong>{{notelabel}}:</strong> {{statusnote}}</div>
+{{/hasstatusnote}}
 {{#showhistorysummary}}
 <div class="small text-muted mt-1">{{latesthistorysummary}}</div>
 {{/showhistorysummary}}

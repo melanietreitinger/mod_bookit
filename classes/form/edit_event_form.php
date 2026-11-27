@@ -723,6 +723,7 @@ class edit_event_form extends dynamic_form {
                     $bookedresources[$rid] = [
                         'amount' => $br->get_amount(),
                         'status' => $br->get_status()->value,
+                        'statusnote' => (string)$br->get_statusnote(),
                     ];
                 }
             }
@@ -1515,7 +1516,7 @@ class edit_event_form extends dynamic_form {
      * @param \MoodleQuickForm $mform The form instance
      * @param array $resourcesdata Grouped resources data from resource_manager
      * @param bool $bookingcompleted When true, only booked resources are shown (read-only).
-     * @param array $bookedresources Map of resourceid => ['amount' => int, 'status' => string].
+     * @param array $bookedresources Map of resourceid => ['amount' => int, 'status' => string, 'statusnote' => string].
      * @return void
      * @throws coding_exception
      * @throws dml_exception
@@ -1573,13 +1574,15 @@ class edit_event_form extends dynamic_form {
                     $bookedinfo = $bookedresources[$resource['id']];
                     $bookedamount = $bookedinfo['amount'];
                     $bookedstatus = $bookedinfo['status'];
-                    $badgeclass = 'badge ' . event_manager::get_resource_status_bootstrap_badge_class($bookedstatus);
-                    $statuslabel = event_manager::get_resource_status_label($bookedstatus);
-                    $statichtml = '<span class="' . $badgeclass . '">' . $statuslabel . '</span>';
+                    $statichtml = \mod_bookit\output\booking_status_cell::resource_status_badge_html($bookedstatus);
                     if (!$resource['amountirrelevant']) {
                         $statichtml .= ' &nbsp;' . get_string('booking:resource_amount', 'mod_bookit')
                             . ': <strong>' . $bookedamount . '</strong>';
                     }
+                    $statichtml .= \mod_bookit\output\booking_status_cell::resource_status_note_html(
+                        $bookedstatus,
+                        $bookedinfo['statusnote'] ?? ''
+                    );
                     $mform->addElement('static', 'resourcestatus_' . $resource['id'], $resource['name'], $statichtml);
                     continue;
                 }

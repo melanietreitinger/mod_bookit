@@ -56,7 +56,7 @@ class resource_manager {
     public static function get_resources_of_event(int $eventid): array {
         global $DB;
         $records = $DB->get_records_sql('
-            SELECT er.id, er.eventid, er.resourceid, er.amount, er.status,
+            SELECT er.id, er.eventid, er.resourceid, er.amount, er.status, er.statusnote,
                    er.usermodified, er.timecreated, er.timemodified
             FROM {bookit_event_resource} er
             WHERE er.eventid = :eventid', ['eventid' => $eventid]);

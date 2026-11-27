@@ -2341,7 +2341,7 @@ class event_manager {
         return match ($status) {
             'requested' => 'badge-secondary',
             'confirmed' => 'badge-success',
-            'inprogress' => 'badge-primary',
+            'inprogress' => 'badge-warning',
             'rejected' => 'badge-danger',
             default => 'badge-secondary',
         };
