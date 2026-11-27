@@ -326,6 +326,7 @@ $string['history_action_self_cancelled'] = 'Cancelled by requester';
 $string['history_action_updated'] = 'Updated';
 $string['import'] = 'Import';
 $string['import_help'] = 'Use a backup file of a checklist in CSV format for import. The checklist items and categories contained in the CSV file will be imported into your checklist and will be created below existing items.';
+$string['import_noduplicatecheck'] = 'All entries are imported as they are. The import does not check for duplicates.';
 $string['import_rooms'] = 'Import rooms';
 $string['import_rooms_desc'] = 'When checked, room assignments from the CSV will be imported and mapped to checklist items. When unchecked, items will have no room assignments.';
 $string['importfailed'] = 'Import failed: {$a}';

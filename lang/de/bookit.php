@@ -326,6 +326,7 @@ $string['history_action_self_cancelled'] = 'Vom Antragsteller storniert';
 $string['history_action_updated'] = 'Aktualisiert';
 $string['import'] = 'Import';
 $string['import_help'] = 'Nutzen Sie für den Import eine Sicherungsdatei einer Checkliste in CSV-Format. Die in der CSV-Datei enthaltenen Checklistenpunkte und -Kategorien werden in Ihre Checkliste übernommen und werden unterhalb bestehender Punkte erstellt.';
+$string['import_noduplicatecheck'] = 'Alle Einträge werden unverändert importiert. Eine Prüfung auf Dubletten findet nicht statt.';
 $string['import_rooms'] = 'Räume importieren';
 $string['import_rooms_desc'] = 'Wenn aktiviert, werden Raumzuweisungen aus der CSV importiert und Checklisten-Elementen zugeordnet. Wenn deaktiviert, haben Elemente keine Raumzuweisungen.';
 $string['importfailed'] = 'Import fehlgeschlagen: {$a}';

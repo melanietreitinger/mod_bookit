@@ -63,6 +63,7 @@ class import_checklist_form extends dynamic_form {
         // Add info box with help text.
         $data = [
             'import_help' => get_string('import_help', 'mod_bookit'),
+            'import_noduplicatecheck' => get_string('import_noduplicatecheck', 'mod_bookit'),
         ];
         $importinfo = $OUTPUT->render_from_template('mod_bookit/masterchecklist/bookit_checklist_importinfo', $data);
         $mform->addElement('static', 'import_info', '', $importinfo);

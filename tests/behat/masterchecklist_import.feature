@@ -2,7 +2,7 @@
 Feature: Import a master checklist
   In order to trust an imported checklist
   As an administrator
-  I need a lasting message and no Observer assignment
+  I need a hint about duplicates, a lasting message and no Observer assignment
 
   Background:
     Given I log in as "admin"
@@ -18,6 +18,7 @@ Feature: Import a master checklist
     And I navigate to "Plugins > Activity modules > BookIt" in site administration
     And I click on "Master checklist" "link"
     And I click on "import-master-checklist-button" "button"
+    And I should see "The import does not check for duplicates."
     And I upload "mod/bookit/tests/fixtures/checklist_import_mixed.csv" file to "CSV file" filemanager
     And I click on "Import" "button" in the ".modal-dialog" "css_element"
     Then I should see "The checklist was imported successfully."

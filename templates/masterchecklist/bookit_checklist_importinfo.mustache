@@ -20,9 +20,13 @@
 
     Example context (json):
     {
-        "import_help": "Upload a CSV file to import categories and checklist items. The imported data will be added below existing entries."
+        "import_help": "Upload a CSV file to import categories and checklist items. The imported data will be added below existing entries.",
+        "import_noduplicatecheck": "All entries are imported as they are. The import does not check for duplicates."
     }
 }}
 <div class="alert alert-info">
     <i class="fa fa-upload" aria-hidden="true"></i> {{import_help}}
+    {{#import_noduplicatecheck}}
+    <p class="mb-0 mt-2" data-region="bookit-checklist-import-noduplicatecheck">{{import_noduplicatecheck}}</p>
+    {{/import_noduplicatecheck}}
 </div>
