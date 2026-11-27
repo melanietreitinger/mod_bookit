@@ -644,6 +644,26 @@ class sharing_manager {
     }
 
     /**
+     * Build the download file name of a PDF export.
+     *
+     * The requested name is cleaned and loses a trailing ".pdf", so the extension is never doubled.
+     * Without a usable name a default with the current date and time is used.
+     *
+     * @param string $requested File name entered for the export, may be empty
+     * @return string File name including the ".pdf" extension
+     */
+    public static function get_pdf_export_filename(string $requested): string {
+        $filename = clean_filename(trim($requested));
+        $filename = trim(preg_replace('/\.pdf$/i', '', $filename) ?? $filename);
+
+        if ($filename === '') {
+            $filename = clean_filename('master_checklist_export_' . date('Y-m-d_H-i-s'));
+        }
+
+        return $filename . '.pdf';
+    }
+
+    /**
      * Export master checklist to PDF format.
      *
      * @param int $masterid The ID of the master checklist to export
@@ -659,11 +679,6 @@ class sharing_manager {
 
         // Get the master checklist.
         $master = bookit_checklist_master::from_database($masterid);
-
-        if (empty($filename)) {
-            $timestamp = date('Y-m-d_H-i-s');
-            $filename = clean_filename('master_checklist_export_' . $timestamp);
-        }
 
         // Prepare data structure manually to avoid renderer type issues.
         $data = new \stdClass();
@@ -784,6 +799,6 @@ class sharing_manager {
 
         $pdf->AddPage();
         $pdf->writeHTML($html);
-        $pdf->Output($filename . '.pdf', 'D');
+        $pdf->Output(self::get_pdf_export_filename($filename), 'D');
     }
 }
