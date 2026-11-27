@@ -17,10 +17,8 @@ Feature: Inactive room assignments stay visible
     And the following "course enrolments" exist:
       | user   | course | role    |
       | booker | C1     | student |
-    And I log in as "admin"
-    And I navigate to "Plugins > Activity modules > BookIt" in site administration
-    And I check "Enable resources module"
-    And I press "Save changes"
+    And the following config values are set as admin:
+      | resourcesenabled | 1 | mod_bookit |
     And the following "mod_bookit > rooms" exist:
       | name       | shortname | description | seats |
       | Kept Hall  | KEPT      | Beamer      | 20    |
@@ -37,6 +35,7 @@ Feature: Inactive room assignments stay visible
       | name         | startdate           | enddate             | bookingstatus | institution | room      | username |
       | Morning exam | ##tomorrow 09:00##%Y-%m-%dT%H:%M:%S## | ##tomorrow 11:00##%Y-%m-%dT%H:%M:%S## | 2 | 1 | Kept Hall | booker |
 
+  @javascript
   Scenario: Explicit assignments keep the room name after the room form deactivates it
     Given I log in as "admin"
     And I navigate to "Plugins > Activity modules > BookIt" in site administration
