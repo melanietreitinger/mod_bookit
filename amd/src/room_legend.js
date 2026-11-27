@@ -1,21 +1,20 @@
 define(['jquery'], function($) {
     /**
-     * Toggle shortname buttons vs overflow control based on horizontal fit.
+     * Show the shortname buttons only when all of them fit next to the room overview button.
+     * The room overview button itself is always visible.
      *
      * @param {HTMLElement} root Legend root element
      */
     function measure(root) {
         const buttons = root.querySelector('[data-region="room-legend-buttons"]');
-        const overflow = root.querySelector('[data-region="room-legend-overflow"]');
-        if (!buttons || !overflow) {
+        if (!buttons) {
             return;
         }
 
-        // Measure with buttons visible so scrollWidth reflects natural strip width.
+        // Measure with buttons visible. The strip shrinks to the space the overview button
+        // leaves, so scrollWidth exceeds clientWidth as soon as one shortname is cut off.
         buttons.classList.remove('d-none');
         buttons.hidden = false;
-        overflow.classList.add('d-none');
-        overflow.hidden = true;
         // Force layout after un-hiding (display:none → visible).
         void buttons.offsetWidth;
 
@@ -26,8 +25,6 @@ define(['jquery'], function($) {
         if (doesOverflow) {
             buttons.classList.add('d-none');
             buttons.hidden = true;
-            overflow.classList.remove('d-none');
-            overflow.hidden = false;
         }
     }
 
@@ -52,7 +49,7 @@ define(['jquery'], function($) {
 
     return {
         /**
-         * Wire room legend overflow detection and popovers.
+         * Wire room legend fit detection and popovers.
          *
          * @param {String} [selector] Optional root selector
          */

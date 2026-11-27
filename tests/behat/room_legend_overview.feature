@@ -2,7 +2,7 @@
 Feature: Room legend and overview
   In order to compare bookable rooms
   As a booking person
-  I need shortname buttons or a single room overview
+  I need shortname buttons and a room overview button that is always there
 
   Background:
     Given the following "courses" exist:
@@ -31,7 +31,7 @@ Feature: Room legend and overview
       | name | category_name | rooms |
       | Mic  | Legend        | Alpha |
 
-  Scenario: Shortname buttons show when they fit
+  Scenario: Shortname buttons and the room overview button show when they fit
     Given I log in as "admin"
     And I change window size to "medium"
     And I am on the "My BookIt Activity" "bookit activity" page
@@ -39,10 +39,27 @@ Feature: Room legend and overview
     And I should see "BB"
     And I should not see "CC"
     And "[data-region='room-legend-buttons']" "css_element" should be visible
-    And "[data-region='room-legend-overflow']" "css_element" should not be visible
+    And "[data-region='room-legend-overflow']" "css_element" should be visible
+    And "Room overview" "link" should be visible
     When I hover "//button[contains(., 'AA')]" "xpath_element"
     Then I should see "Beamer"
     And I should see "Seats: 20"
+    When I click on "Room overview" "link"
+    Then I should see "Short name"
+    And I should see "Alpha"
+    And I should see "Mic"
+    And I should not see "Closed"
+
+  Scenario: Without an active room there is no legend and no room overview button
+    Given I log in as "admin"
+    And I navigate to "Plugins > Activity modules > BookIt" in site administration
+    And I click on "Rooms" "link"
+    And I click on "//tr[contains(., 'Alpha')]//input[@data-action='toggle-room-active']" "xpath_element"
+    And I click on "//tr[contains(., 'Beta')]//input[@data-action='toggle-room-active']" "xpath_element"
+    And I click on "//tr[contains(., 'Default room')]//input[@data-action='toggle-room-active']" "xpath_element"
+    When I am on the "My BookIt Activity" "bookit activity" page
+    Then "[data-region='room-legend']" "css_element" should not exist
+    And "Room overview" "link" should not exist
 
   Scenario: A narrow window shows only the room overview
     Given the following "mod_bookit > rooms" exist:

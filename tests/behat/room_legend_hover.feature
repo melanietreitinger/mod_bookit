@@ -40,6 +40,19 @@ Feature: Room legend hover text
     Then I should see "Seats: 4"
     And I should not see "Ton & Licht"
 
+  Scenario: The room overview button sits next to the shortnames and previews them
+    Given I log in as "admin"
+    And I change window size to "medium"
+    And I am on the "My BookIt Activity" "bookit activity" page
+    Then "[data-region='room-legend-buttons']" "css_element" should be visible
+    And "Room overview" "link" should be visible
+    When I hover "[data-region='room-legend-overflow'] a" "css_element"
+    Then I should see "QUIET, A&B"
+    And I should not see "&amp;"
+    When I click on "Room overview" "link"
+    Then I should see "Short name"
+    And I should see "Studio"
+
   Scenario: Overflow hover shows the shortname once
     Given the following "mod_bookit > rooms" exist:
       | name   | shortname | seats |

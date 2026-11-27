@@ -18,6 +18,8 @@
     @template mod_bookit/view/room_legend
 
     Booking-facing room shortname legend above the calendar.
+    The room overview button is always shown next to the shortnames. When the
+    shortnames do not fit into the row, they are hidden and only the button stays.
 
     Context variables required for this template:
     * overviewurl - URL to room overview page
@@ -61,7 +63,7 @@
         </button>
         {{/rooms}}
     </div>
-    <div class="bookit-room-legend-overflow d-none" data-region="room-legend-overflow" hidden>
+    <div class="bookit-room-legend-overflow" data-region="room-legend-overflow">
         <a href="{{overviewurl}}"
            class="btn btn-sm btn-secondary bookit-room-legend-overview"
            data-toggle="popover"

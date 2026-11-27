@@ -39,6 +39,20 @@ Feature: Room active toggle
     And I am on the "My BookIt Activity" "bookit activity" page
     And I should see "TGONE"
 
+  Scenario: The row turns grey straight after switching, without a reload
+    Given I log in as "admin"
+    And I navigate to "Plugins > Activity modules > BookIt" in site administration
+    And I click on "Rooms" "link"
+    When I click on "//tr[contains(., 'Toggle Hall')]//input[@data-action='toggle-room-active']" "xpath_element"
+    Then "//tr[contains(@class, 'text-muted') and contains(., 'Toggle Hall')]" "xpath_element" should exist
+    And I should see "Inactive" in the "Toggle Hall" "table_row"
+    When I click on "//tr[contains(., 'Toggle Hall')]//input[@data-action='toggle-room-active']" "xpath_element"
+    Then "//tr[contains(@class, 'text-muted') and contains(., 'Toggle Hall')]" "xpath_element" should not exist
+    And I should see "Active" in the "Toggle Hall" "table_row"
+    When I click on "//tr[contains(., 'Toggle Hall')]//input[@data-action='toggle-room-active']" "xpath_element"
+    And I reload the page
+    Then "//tr[contains(@class, 'text-muted') and contains(., 'Toggle Hall')]" "xpath_element" should exist
+
   Scenario: A user without room administration cannot change the switch
     Given I log in as "roomless"
     And I am on site homepage
