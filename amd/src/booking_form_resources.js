@@ -122,26 +122,21 @@ define(['core/notification', 'core/str'], function(Notification, Str) {
     /**
      * Enable a resource group (room is available).
      *
-     * Only re-enables the controlling checkbox; dependent fields remain
-     * governed by MoodleQuickForm's disabledIf logic.
+     * Reverts everything disableResource() locked in the row, including the amount
+     * field. Whether the amount field is active remains governed by MoodleQuickForm's
+     * disabledIf logic on the checkbox.
      *
      * @param {Element} groupElement The resource checkbox element
      */
     function enableResource(groupElement) {
         const row = getResourceRow(groupElement);
         row.classList.remove('bookit-resource-disabled');
-        if (groupElement && groupElement.tagName === 'INPUT') {
-            groupElement.removeAttribute('aria-disabled');
-            groupElement.readOnly = false;
-        } else {
-            const checkbox = row.querySelector('input[type="checkbox"]');
-            if (checkbox) {
-                checkbox.removeAttribute('aria-disabled');
-            }
-            row.querySelectorAll('input[type="text"]').forEach(input => {
+        row.querySelectorAll('input').forEach(input => {
+            input.removeAttribute('aria-disabled');
+            if (input.type !== 'hidden') {
                 input.readOnly = false;
-            });
-        }
+            }
+        });
     }
 
     /**
