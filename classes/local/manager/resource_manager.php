@@ -602,10 +602,12 @@ class resource_manager {
     /**
      * Get room details for each resource (for room icon display).
      *
-     * Returns mapping from resource ID to array of room objects with id, name, shortname, color.
+     * Returns mapping from resource ID to array of room objects with id, name, shortname, color
+     * and textcolor. The text colour is black or white, whichever is readable on the room colour.
      * Uses the roomids JSON field from bookit_resource table.
      *
-     * @return array [resource_id => [['id' => int, 'name' => string, 'shortname' => string, 'color' => string], ...], ...]
+     * @return array [resource_id => [['id' => int, 'name' => string, 'shortname' => string, 'color' => string,
+     *         'textcolor' => string], ...], ...]
      * @throws dml_exception
      */
     public static function get_resource_rooms(): array {
@@ -618,11 +620,13 @@ class resource_manager {
         $roomsbyid = [];
         foreach ($rooms as $room) {
             $eventcolor = trim((string)($room->eventcolor ?? ''));
+            $color = $eventcolor !== '' ? $eventcolor : '#6c757d';
             $roomsbyid[$room->id] = [
                 'id' => (int)$room->id,
                 'name' => $room->name,
                 'shortname' => $room->shortname,
-                'color' => $eventcolor !== '' ? $eventcolor : '#6c757d',
+                'color' => $color,
+                'textcolor' => color_manager::get_textcolor_for_background($color),
             ];
         }
 

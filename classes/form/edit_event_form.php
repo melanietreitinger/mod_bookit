@@ -1502,7 +1502,8 @@ class edit_event_form extends dynamic_form {
                 foreach ($rooms as $room) {
                     $shortname = s($room['shortname'] ?? $room['name']);
                     $color = s($room['color']);
-                    $roomhtml .= '<span class="badge ms-1" style="background-color:' . $color . ';color:#fff;"'
+                    $textcolor = s($room['textcolor'] ?? '#fff');
+                    $roomhtml .= '<span class="badge ms-1" style="background-color:' . $color . ';color:' . $textcolor . ';"'
                         . ' title="' . s($room['name']) . '">' . $shortname . '</span>';
                 }
                 $roomhtml .= '</span>';
