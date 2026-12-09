@@ -25,6 +25,7 @@
  */
 namespace mod_bookit\local\manager;
 
+use core_text;
 use dml_exception;
 use mod_bookit\local\entity\resource\bookit_event_resource;
 use mod_bookit\local\entity\resource\bookit_resource;
@@ -104,7 +105,10 @@ class resource_manager {
         return $resources;
     }
         /**
-         * Get list of rooms as [id => name].
+         * Get list of active rooms as [id => name].
+         *
+         * Only rooms with active = 1 (calendar filter and shared callers). Inactive rooms are
+         * excluded. Fresh-Install path only — no legacy rooms-as-resources fallback.
          *
          * @return array
          * @throws \dml_exception
@@ -113,20 +117,9 @@ class resource_manager {
         global $DB;
 
         $rooms = [];
-        $records = $DB->get_records('bookit_room', null, 'name ASC', 'id, name');
+        $records = $DB->get_records('bookit_room', ['active' => 1], 'name ASC', 'id, name');
         foreach ($records as $r) {
             $rooms[(int)$r->id] = $r->name;
-        }
-        if (!empty($rooms)) {
-            return $rooms;
-        }
-
-        // Fallback: legacy rooms stored as resources.
-        $resources = self::get_resources();
-        if (!empty($resources['Rooms']['resources'])) {
-            foreach ($resources['Rooms']['resources'] as $rid => $r) {
-                $rooms[$rid] = $r['name'];
-            }
         }
         return $rooms;
     }
@@ -139,9 +132,17 @@ class resource_manager {
      * @throws dml_exception
      */
     public static function get_room_names_for_resource(bookit_resource $resource): array {
-        $allrooms = self::get_rooms();
+        global $DB;
+
         $roomids = $resource->get_roomids() ?? [];
-        return array_values(array_filter(array_map(fn($rid) => $allrooms[$rid] ?? null, $roomids)));
+        $names = [];
+        foreach ($roomids as $roomid) {
+            $name = $DB->get_field('bookit_room', 'name', ['id' => $roomid]);
+            if ($name !== false && $name !== null) {
+                $names[] = $name;
+            }
+        }
+        return $names;
     }
 
     // Category CRUD Methods.
@@ -624,10 +625,12 @@ class resource_manager {
     /**
      * Get room details for each resource (for room icon display).
      *
-     * Returns mapping from resource ID to array of room objects with id, name, shortname, color.
+     * Returns mapping from resource ID to array of room objects with id, name, shortname, color
+     * and textcolor. The text colour is black or white, whichever is readable on the room colour.
      * Uses the roomids JSON field from bookit_resource table.
      *
-     * @return array [resource_id => [['id' => int, 'name' => string, 'shortname' => string, 'color' => string], ...], ...]
+     * @return array [resource_id => [['id' => int, 'name' => string, 'shortname' => string, 'color' => string,
+     *         'textcolor' => string], ...], ...]
      * @throws dml_exception
      */
     public static function get_resource_rooms(): array {
@@ -635,16 +638,18 @@ class resource_manager {
 
         $resources = $DB->get_records('bookit_resource', ['active' => 1], '', 'id, roomids');
 
-        // Get all active rooms.
-        $rooms = $DB->get_records('bookit_room', ['active' => 1], '', 'id, name, shortname, eventcolor');
+        // Stored room ids keep their name, including rooms that are no longer bookable.
+        $rooms = $DB->get_records('bookit_room', null, '', 'id, name, shortname, eventcolor');
         $roomsbyid = [];
         foreach ($rooms as $room) {
             $eventcolor = trim((string)($room->eventcolor ?? ''));
+            $color = $eventcolor !== '' ? $eventcolor : '#6c757d';
             $roomsbyid[$room->id] = [
                 'id' => (int)$room->id,
                 'name' => $room->name,
                 'shortname' => $room->shortname,
-                'color' => $eventcolor !== '' ? $eventcolor : '#6c757d',
+                'color' => $color,
+                'textcolor' => color_manager::get_textcolor_for_background($color),
             ];
         }
 
@@ -669,5 +674,102 @@ class resource_manager {
         }
 
         return $map;
+    }
+
+    /**
+     * Active rooms for the booking-facing calendar room legend.
+     *
+     * Only rooms with active = 1. Does not use unfiltered get_rooms().
+     *
+     * @return array[] List of rooms with id, shortname, name, description, seats, eventcolor
+     * @throws dml_exception
+     */
+    public static function get_active_rooms_for_legend(): array {
+        global $DB;
+
+        $records = $DB->get_records(
+            'bookit_room',
+            ['active' => 1],
+            'name ASC',
+            'id, shortname, name, description, seats, eventcolor'
+        );
+
+        $rooms = [];
+        foreach ($records as $record) {
+            $name = (string) $record->name;
+            $shortname = trim((string) ($record->shortname ?? ''));
+            if ($shortname === '') {
+                $shortname = core_text::substr($name, 0, 6);
+            }
+            $rooms[] = [
+                'id' => (int) $record->id,
+                'shortname' => $shortname,
+                'name' => $name,
+                'description' => (string) ($record->description ?? ''),
+                'seats' => (int) ($record->seats ?? 0),
+                'eventcolor' => trim((string) ($record->eventcolor ?? '')),
+            ];
+        }
+
+        return $rooms;
+    }
+
+    /**
+     * Active rooms with associated active resources for the booking-facing overview.
+     *
+     * Association: resource roomids empty/null ⇒ all active rooms; otherwise room id must be listed.
+     *
+     * @return array[] Rooms from get_active_rooms_for_legend() plus resources[] and resourceslabel
+     * @throws dml_exception
+     */
+    public static function get_active_rooms_with_resources(): array {
+        global $DB;
+
+        $rooms = self::get_active_rooms_for_legend();
+        if ($rooms === []) {
+            return [];
+        }
+
+        $resourcerecords = $DB->get_records(
+            'bookit_resource',
+            ['active' => 1],
+            'name ASC',
+            'id, name, roomids'
+        );
+
+        $parsedresources = [];
+        foreach ($resourcerecords as $resource) {
+            $roomids = null;
+            $raw = $resource->roomids ?? null;
+            if ($raw !== null && $raw !== '') {
+                $decoded = json_decode((string) $raw, true);
+                if (is_array($decoded) && $decoded !== []) {
+                    $roomids = array_map('intval', $decoded);
+                }
+            }
+            $parsedresources[] = [
+                'id' => (int) $resource->id,
+                'name' => (string) $resource->name,
+                'roomids' => $roomids,
+            ];
+        }
+
+        $result = [];
+        foreach ($rooms as $room) {
+            $linked = [];
+            foreach ($parsedresources as $resource) {
+                if ($resource['roomids'] === null || in_array($room['id'], $resource['roomids'], true)) {
+                    $linked[] = [
+                        'id' => $resource['id'],
+                        'name' => $resource['name'],
+                    ];
+                }
+            }
+            $room['resources'] = $linked;
+            $room['resourceslabel'] = implode(', ', array_column($linked, 'name'));
+            $result[] = $room;
+        }
+
+        return $result;
     }
 }
