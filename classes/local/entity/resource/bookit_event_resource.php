@@ -56,6 +56,9 @@ class bookit_event_resource {
     /** @var int Modification timestamp */
     private int $timemodified;
 
+    /** @var string|null Note (in progress) or reason (rejected) for the current status */
+    private ?string $statusnote;
+
     /**
      * Constructor.
      *
@@ -67,6 +70,7 @@ class bookit_event_resource {
      * @param int $usermodified User ID
      * @param int $timecreated Creation timestamp
      * @param int $timemodified Modification timestamp
+     * @param string|null $statusnote Note or reason for the current status
      */
     public function __construct(
         ?int $id = null,
@@ -76,7 +80,8 @@ class bookit_event_resource {
         bookit_resource_status $status = bookit_resource_status::REQUESTED,
         int $usermodified = 0,
         int $timecreated = 0,
-        int $timemodified = 0
+        int $timemodified = 0,
+        ?string $statusnote = null
     ) {
         $this->id = $id;
         $this->eventid = $eventid;
@@ -86,6 +91,7 @@ class bookit_event_resource {
         $this->usermodified = $usermodified;
         $this->timecreated = $timecreated;
         $this->timemodified = $timemodified;
+        $this->statusnote = $statusnote;
     }
 
     /**
@@ -103,7 +109,8 @@ class bookit_event_resource {
             bookit_resource_status::from($record->status ?? 'requested'),
             (int)($record->usermodified ?? 0),
             (int)($record->timecreated ?? 0),
-            (int)($record->timemodified ?? 0)
+            (int)($record->timemodified ?? 0),
+            $record->statusnote ?? null
         );
     }
 
@@ -195,6 +202,24 @@ class bookit_event_resource {
      */
     public function set_status(bookit_resource_status $status): void {
         $this->status = $status;
+    }
+
+    /**
+     * Get the note or reason stored for the current status.
+     *
+     * @return string|null
+     */
+    public function get_statusnote(): ?string {
+        return $this->statusnote;
+    }
+
+    /**
+     * Set the note or reason stored for the current status.
+     *
+     * @param string|null $statusnote
+     */
+    public function set_statusnote(?string $statusnote): void {
+        $this->statusnote = $statusnote;
     }
 
     /**

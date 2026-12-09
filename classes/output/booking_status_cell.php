@@ -20,6 +20,7 @@ use context_module;
 use mod_bookit\local\entity\resource\bookit_resource_status;
 use mod_bookit\local\manager\event_access_manager;
 use mod_bookit\local\manager\event_manager;
+use mod_bookit\local\manager\event_resource_manager;
 use renderer_base;
 use renderable;
 use stdClass;
@@ -102,6 +103,9 @@ class booking_status_cell implements renderable, templatable {
     /** @var string */
     private $requesttab;
 
+    /** @var string Note or reason stored for the current resource status */
+    private $statusnote;
+
     /**
      * Constructor.
      *
@@ -144,6 +148,7 @@ class booking_status_cell implements renderable, templatable {
         $this->itemid = (int)($identifiers['itemid'] ?? 0);
         $this->updateaction = (string)($identifiers['updateaction'] ?? '');
         $this->requesttab = (string)($identifiers['requesttab'] ?? '');
+        $this->statusnote = (string)($identifiers['statusnote'] ?? '');
         $this->showhistorysummary = (bool)($history['showsummary'] ?? false);
         $this->latesthistorysummary = (string)($history['latestsummary'] ?? '');
         $this->showhistorydetails = (bool)($history['showdetails'] ?? false);
@@ -290,6 +295,7 @@ class booking_status_cell implements renderable, templatable {
                 'itemid' => (int)($itemdata->id ?? 0),
                 'updateaction' => 'update-status',
                 'requesttab' => '',
+                'statusnote' => (string)($itemdata->statusnote ?? ''),
             ],
             []
         );
@@ -328,34 +334,96 @@ class booking_status_cell implements renderable, templatable {
         $data->historydetailsempty = $this->historydetailsempty;
         $data->hashistoryentries = $this->hashistoryentries;
         $data->historyentries = $this->historyentries;
+        if ($this->mode === self::MODE_RESOURCE) {
+            $status = bookit_resource_status::tryFrom((string)$this->currentvalue);
+            $data->statusnote = $this->statusnote;
+            $data->notelabel = self::resource_status_note_label((string)$this->currentvalue);
+            $data->hasstatusnote = !$data->showoptions && $this->statusnote !== '' && $data->notelabel !== '';
+            $data->shownoteeditor = $data->showoptions;
+            $data->noteallowed = $status !== null && $status->allows_note();
+            $data->notelabelinprogress = self::resource_status_note_label(bookit_resource_status::INPROGRESS->value);
+            $data->notelabelrejected = self::resource_status_note_label(bookit_resource_status::REJECTED->value);
+            $data->notemaxlength = event_resource_manager::STATUSNOTE_MAXLENGTH;
+        }
         return $data;
     }
 
     /**
-     * Resource status colour palette.
+     * Label of the free-text field that belongs to a resource status.
      *
-     * @return array
+     * @param string $status Resource status value
+     * @return string "Note" or "Reason", empty for statuses without a text field
      */
-    private static function resource_status_palette(): array {
+    public static function resource_status_note_label(string $status): string {
+        $case = bookit_resource_status::tryFrom($status);
+        if ($case === null || !$case->allows_note()) {
+            return '';
+        }
+        return get_string('resources:statusnote_' . $case->value, 'mod_bookit');
+    }
+
+    /**
+     * Read-only resource status badge in the shared status colours.
+     *
+     * @param string $status Resource status value
+     * @return string HTML
+     */
+    public static function resource_status_badge_html(string $status): string {
+        $palette = self::resource_status_palette();
+        $color = $palette[$status] ?? $palette[bookit_resource_status::REQUESTED->value];
+        return \html_writer::span(
+            s(event_manager::get_resource_status_label($status)),
+            'badge ' . $color['class'],
+            ['style' => 'background-color:' . $color['bg'] . ';color:' . $color['fg'] . ';']
+        );
+    }
+
+    /**
+     * Labelled note or reason of a resource status for read-only views.
+     *
+     * @param string $status Resource status value
+     * @param string $note Note or reason stored for the status
+     * @return string HTML, empty when there is nothing to show
+     */
+    public static function resource_status_note_html(string $status, string $note): string {
+        $label = self::resource_status_note_label($status);
+        if ($note === '' || $label === '') {
+            return '';
+        }
+        return \html_writer::div(
+            \html_writer::tag('strong', s($label) . ':') . ' ' . s($note),
+            'small mt-1 mod-bookit-status-note-text',
+            ['data-region' => 'resource-status-note-text']
+        );
+    }
+
+    /**
+     * Resource status colour palette (Issue #30: same colours as booking status).
+     *
+     * @return array<string, array{bg: string, fg: string, class: string}>
+     */
+    public static function resource_status_palette(): array {
+        $booking = event_manager::get_booking_status_colors();
+
         return [
             bookit_resource_status::REQUESTED->value => [
-                'bg' => '#e2e3e5',
-                'fg' => '#212529',
+                'bg' => $booking[event_access_manager::BOOKINGSTATUS_NEW]['bg'],
+                'fg' => $booking[event_access_manager::BOOKINGSTATUS_NEW]['fg'],
                 'class' => 'bookit-resource-status-requested',
             ],
-            bookit_resource_status::CONFIRMED->value => [
-                'bg' => '#d1e7dd',
-                'fg' => '#0f5132',
-                'class' => 'bookit-resource-status-confirmed',
-            ],
             bookit_resource_status::INPROGRESS->value => [
-                'bg' => '#fff3cd',
-                'fg' => '#664d03',
+                'bg' => $booking[event_access_manager::BOOKINGSTATUS_IN_PROGRESS]['bg'],
+                'fg' => $booking[event_access_manager::BOOKINGSTATUS_IN_PROGRESS]['fg'],
                 'class' => 'bookit-resource-status-inprogress',
             ],
+            bookit_resource_status::CONFIRMED->value => [
+                'bg' => $booking[event_access_manager::BOOKINGSTATUS_CONFIRMED]['bg'],
+                'fg' => $booking[event_access_manager::BOOKINGSTATUS_CONFIRMED]['fg'],
+                'class' => 'bookit-resource-status-confirmed',
+            ],
             bookit_resource_status::REJECTED->value => [
-                'bg' => '#f8d7da',
-                'fg' => '#842029',
+                'bg' => $booking[event_access_manager::BOOKINGSTATUS_REJECTED]['bg'],
+                'fg' => $booking[event_access_manager::BOOKINGSTATUS_REJECTED]['fg'],
                 'class' => 'bookit-resource-status-rejected',
             ],
         ];

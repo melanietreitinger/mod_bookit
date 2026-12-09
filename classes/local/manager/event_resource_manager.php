@@ -35,6 +35,9 @@ use mod_bookit\local\entity\resource\bookit_resource_status;
  * Manages CRUD operations for event-resource relationships (junction table).
  */
 class event_resource_manager {
+    /** @var int Maximum number of characters of a status note or rejection reason. */
+    public const STATUSNOTE_MAXLENGTH = 1000;
+
     /**
      * Get all resources for an event.
      *
@@ -174,15 +177,27 @@ class event_resource_manager {
     }
 
     /**
-     * Update the status of an event resource.
+     * Update the status of an event resource, optionally with a note or reason.
+     *
+     * The note belongs to the current status: it is only kept for statuses that allow one,
+     * and a status change without a new note clears it, so that an old reason never shows
+     * up under a new status.
      *
      * @param int $eventid Event ID
      * @param int $resourceid Resource ID
      * @param bookit_resource_status $status New status
-     * @return bool Success
+     * @param string|null $note Note or reason; null keeps the stored text unless the status changes
+     * @return array{success: bool, changed: bool, notify: bool, note: string} success=false if row missing;
+     *         changed=true when status or note differ; notify=true when recipients should be informed
      * @throws dml_exception
+     * @throws \moodle_exception If the note is longer than STATUSNOTE_MAXLENGTH
      */
-    public static function update_status(int $eventid, int $resourceid, bookit_resource_status $status): bool {
+    public static function update_status(
+        int $eventid,
+        int $resourceid,
+        bookit_resource_status $status,
+        ?string $note = null
+    ): array {
         global $DB, $USER;
 
         $record = $DB->get_record('bookit_event_resource', [
@@ -191,14 +206,42 @@ class event_resource_manager {
         ]);
 
         if (!$record) {
-            return false;
+            return ['success' => false, 'changed' => false, 'notify' => false, 'note' => ''];
+        }
+
+        $oldnote = (string)($record->statusnote ?? '');
+        $statuschanged = (string)$record->status !== $status->value;
+
+        if (!$status->allows_note()) {
+            $newnote = '';
+        } else if ($note === null) {
+            $newnote = $statuschanged ? '' : $oldnote;
+        } else {
+            $newnote = trim($note);
+            if (\core_text::strlen($newnote) > self::STATUSNOTE_MAXLENGTH) {
+                throw new \moodle_exception('resources:statusnote_too_long', 'mod_bookit', '', self::STATUSNOTE_MAXLENGTH);
+            }
+        }
+        $notechanged = $newnote !== $oldnote;
+
+        if (!$statuschanged && !$notechanged) {
+            return ['success' => true, 'changed' => false, 'notify' => false, 'note' => $oldnote];
         }
 
         $record->status       = $status->value;
+        $record->statusnote   = $newnote === '' ? null : $newnote;
         $record->timemodified = time();
         $record->usermodified = (int)$USER->id;
 
-        return $DB->update_record('bookit_event_resource', $record);
+        $updated = (bool)$DB->update_record('bookit_event_resource', $record);
+
+        return [
+            'success' => $updated,
+            'changed' => $updated,
+            // A note that was only cleared is not worth a message.
+            'notify'  => $updated && ($statuschanged || $newnote !== ''),
+            'note'    => $updated ? $newnote : $oldnote,
+        ];
     }
 
     /**
@@ -290,7 +333,8 @@ class event_resource_manager {
             bookit_resource_status::from($record->status ?? 'requested'),
             (int)($record->usermodified ?? 0),
             (int)($record->timecreated ?? 0),
-            (int)($record->timemodified ?? 0)
+            (int)($record->timemodified ?? 0),
+            $record->statusnote ?? null
         );
     }
 }

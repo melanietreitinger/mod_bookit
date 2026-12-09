@@ -231,7 +231,8 @@ final class event_resource_manager_test extends advanced_testcase {
             bookit_resource_status::CONFIRMED
         );
 
-        $this->assertTrue($result);
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['changed']);
 
         $record = $DB->get_record('bookit_event_resource', [
             'eventid'    => $this->eventid,
@@ -244,11 +245,35 @@ final class event_resource_manager_test extends advanced_testcase {
     }
 
     /**
-     * Test updating status for non-existent record returns false.
+     * Test updating status for non-existent record returns success false.
      */
     public function test_update_status_not_found(): void {
         $result = event_resource_manager::update_status(999, 999, bookit_resource_status::CONFIRMED);
-        $this->assertFalse($result);
+        $this->assertFalse($result['success']);
+        $this->assertFalse($result['changed']);
+    }
+
+    /**
+     * Test updating to the same status reports unchanged.
+     */
+    public function test_update_status_same_value_unchanged(): void {
+        event_resource_manager::add_resource_to_event($this->eventid, $this->resourceid, 1, 2);
+
+        $first = event_resource_manager::update_status(
+            $this->eventid,
+            $this->resourceid,
+            bookit_resource_status::CONFIRMED
+        );
+        $this->assertTrue($first['success']);
+        $this->assertTrue($first['changed']);
+
+        $second = event_resource_manager::update_status(
+            $this->eventid,
+            $this->resourceid,
+            bookit_resource_status::CONFIRMED
+        );
+        $this->assertTrue($second['success']);
+        $this->assertFalse($second['changed']);
     }
 
     /**
@@ -270,7 +295,7 @@ final class event_resource_manager_test extends advanced_testcase {
                 $this->resourceid,
                 $status
             );
-            $this->assertTrue($result);
+            $this->assertTrue($result['success']);
 
             $entity = event_resource_manager::get_event_resource($this->eventid, $this->resourceid);
             $this->assertEquals($status, $entity->get_status());
@@ -355,5 +380,163 @@ final class event_resource_manager_test extends advanced_testcase {
 
         $entity = event_resource_manager::get_event_resource($this->eventid, $this->resourceid);
         $this->assertEquals(bookit_resource_status::CONFIRMED, $entity->get_status());
+    }
+
+    /**
+     * A note is stored for statuses that allow one and reported as a change.
+     */
+    public function test_update_status_stores_note_for_rejected(): void {
+        global $DB;
+
+        event_resource_manager::add_resource_to_event($this->eventid, $this->resourceid, 1, 2);
+
+        $result = event_resource_manager::update_status(
+            $this->eventid,
+            $this->resourceid,
+            bookit_resource_status::REJECTED,
+            '  Not available on that day  '
+        );
+
+        $this->assertTrue($result['changed']);
+        $this->assertTrue($result['notify']);
+        $this->assertSame('Not available on that day', $result['note']);
+        $this->assertSame('Not available on that day', $DB->get_field(
+            'bookit_event_resource',
+            'statusnote',
+            ['eventid' => $this->eventid, 'resourceid' => $this->resourceid]
+        ));
+        $entity = event_resource_manager::get_event_resource($this->eventid, $this->resourceid);
+        $this->assertSame('Not available on that day', $entity->get_statusnote());
+    }
+
+    /**
+     * A status change without a new note drops the note of the previous status.
+     */
+    public function test_update_status_change_clears_note(): void {
+        global $DB;
+
+        event_resource_manager::add_resource_to_event($this->eventid, $this->resourceid, 1, 2);
+        event_resource_manager::update_status($this->eventid, $this->resourceid, bookit_resource_status::REJECTED, 'Broken');
+
+        $result = event_resource_manager::update_status(
+            $this->eventid,
+            $this->resourceid,
+            bookit_resource_status::INPROGRESS
+        );
+
+        $this->assertTrue($result['changed']);
+        $this->assertSame('', $result['note']);
+        $this->assertNull($DB->get_field(
+            'bookit_event_resource',
+            'statusnote',
+            ['eventid' => $this->eventid, 'resourceid' => $this->resourceid]
+        ));
+    }
+
+    /**
+     * Statuses without a text field never keep a note.
+     */
+    public function test_update_status_discards_note_for_confirmed(): void {
+        global $DB;
+
+        event_resource_manager::add_resource_to_event($this->eventid, $this->resourceid, 1, 2);
+
+        $result = event_resource_manager::update_status(
+            $this->eventid,
+            $this->resourceid,
+            bookit_resource_status::CONFIRMED,
+            'Should not be kept'
+        );
+
+        $this->assertTrue($result['changed']);
+        $this->assertSame('', $result['note']);
+        $this->assertNull($DB->get_field(
+            'bookit_event_resource',
+            'statusnote',
+            ['eventid' => $this->eventid, 'resourceid' => $this->resourceid]
+        ));
+    }
+
+    /**
+     * Saving a note for an unchanged status is a change; the same note again is not.
+     */
+    public function test_update_status_note_only_changes(): void {
+        event_resource_manager::add_resource_to_event(
+            $this->eventid,
+            $this->resourceid,
+            1,
+            2,
+            bookit_resource_status::INPROGRESS
+        );
+
+        $first = event_resource_manager::update_status(
+            $this->eventid,
+            $this->resourceid,
+            bookit_resource_status::INPROGRESS,
+            'Checking the stock'
+        );
+        $this->assertTrue($first['changed']);
+        $this->assertTrue($first['notify']);
+
+        $same = event_resource_manager::update_status(
+            $this->eventid,
+            $this->resourceid,
+            bookit_resource_status::INPROGRESS,
+            'Checking the stock'
+        );
+        $this->assertFalse($same['changed']);
+        $this->assertFalse($same['notify']);
+
+        // No note passed and no status change: the stored note stays.
+        $kept = event_resource_manager::update_status($this->eventid, $this->resourceid, bookit_resource_status::INPROGRESS);
+        $this->assertFalse($kept['changed']);
+        $this->assertSame('Checking the stock', $kept['note']);
+
+        // Clearing the note (also with blanks only) is stored but not worth a message.
+        $cleared = event_resource_manager::update_status(
+            $this->eventid,
+            $this->resourceid,
+            bookit_resource_status::INPROGRESS,
+            '   '
+        );
+        $this->assertTrue($cleared['changed']);
+        $this->assertFalse($cleared['notify']);
+        $this->assertSame('', $cleared['note']);
+    }
+
+    /**
+     * A note above the length limit is rejected and nothing is stored.
+     */
+    public function test_update_status_rejects_too_long_note(): void {
+        global $DB;
+
+        event_resource_manager::add_resource_to_event($this->eventid, $this->resourceid, 1, 2);
+        $toolong = str_repeat('ä', event_resource_manager::STATUSNOTE_MAXLENGTH + 1);
+
+        try {
+            event_resource_manager::update_status(
+                $this->eventid,
+                $this->resourceid,
+                bookit_resource_status::REJECTED,
+                $toolong
+            );
+            $this->fail('Expected the note to be rejected.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('resources:statusnote_too_long', $e->errorcode);
+        }
+
+        $record = $DB->get_record('bookit_event_resource', ['eventid' => $this->eventid, 'resourceid' => $this->resourceid]);
+        $this->assertSame(bookit_resource_status::REQUESTED->value, $record->status);
+        $this->assertNull($record->statusnote);
+
+        // Exactly the limit is accepted, counted in characters.
+        $limit = str_repeat('ä', event_resource_manager::STATUSNOTE_MAXLENGTH);
+        $result = event_resource_manager::update_status(
+            $this->eventid,
+            $this->resourceid,
+            bookit_resource_status::REJECTED,
+            $limit
+        );
+        $this->assertSame($limit, $result['note']);
     }
 }

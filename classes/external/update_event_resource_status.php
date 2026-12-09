@@ -53,6 +53,13 @@ class update_event_resource_status extends external_api {
             'eventid'    => new external_value(PARAM_INT, 'Event ID'),
             'resourceid' => new external_value(PARAM_INT, 'Resource ID'),
             'status'     => new external_value(PARAM_ALPHA, 'New status value'),
+            'note'       => new external_value(
+                PARAM_TEXT,
+                'Note (in progress) or reason (rejected); omit to keep the stored text unless the status changes',
+                VALUE_DEFAULT,
+                null,
+                NULL_ALLOWED
+            ),
         ]);
     }
 
@@ -63,9 +70,10 @@ class update_event_resource_status extends external_api {
      * @param int $eventid Event ID
      * @param int $resourceid Resource ID
      * @param string $status New status
+     * @param string|null $note Note or reason for the new status
      * @return array
      */
-    public static function execute(int $cmid, int $eventid, int $resourceid, string $status): array {
+    public static function execute(int $cmid, int $eventid, int $resourceid, string $status, ?string $note = null): array {
         global $DB;
 
         $params = self::validate_parameters(self::execute_parameters(), [
@@ -73,6 +81,7 @@ class update_event_resource_status extends external_api {
             'eventid'    => $eventid,
             'resourceid' => $resourceid,
             'status'     => $status,
+            'note'       => $note,
         ]);
 
         $cm = get_coursemodule_from_id('bookit', $params['cmid'], 0, false, MUST_EXIST);
@@ -91,24 +100,28 @@ class update_event_resource_status extends external_api {
         // Verify event exists before acting on it.
         $DB->get_record('bookit_event', ['id' => $params['eventid']], '*', MUST_EXIST);
 
-        $updated = event_resource_manager::update_status(
+        $result = event_resource_manager::update_status(
             $params['eventid'],
             $params['resourceid'],
-            $status
+            $status,
+            $params['note']
         );
 
-        if (!$updated) {
+        if (empty($result['success'])) {
             throw new \moodle_exception('invalidrecord', 'error');
         }
 
-        resource_notification_manager::notify_status_changed(
-            $params['cmid'],
-            $params['eventid'],
-            $params['resourceid'],
-            $status
-        );
+        if (!empty($result['notify'])) {
+            resource_notification_manager::notify_status_changed(
+                $params['cmid'],
+                $params['eventid'],
+                $params['resourceid'],
+                $status,
+                $result['note']
+            );
+        }
 
-        return ['status' => $status->value];
+        return ['status' => $status->value, 'note' => $result['note']];
     }
 
     /**
@@ -119,6 +132,7 @@ class update_event_resource_status extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'status' => new external_value(PARAM_ALPHA, 'Updated status value'),
+            'note'   => new external_value(PARAM_TEXT, 'Stored note or reason, empty if none'),
         ]);
     }
 }
