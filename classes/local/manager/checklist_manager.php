@@ -30,6 +30,7 @@ use mod_bookit\local\entity\masterchecklist\bookit_checklist_category;
 use mod_bookit\local\entity\masterchecklist\bookit_checklist_item;
 use mod_bookit\local\entity\bookit_notification_slot;
 use mod_bookit\local\manager\color_manager;
+use mod_bookit\local\manager\event_access_manager;
 
 /**
  * Checklist manager class.
@@ -136,6 +137,112 @@ class checklist_manager {
     }
 
     /**
+     * BookIt roles that may be assigned to checklist items (excludes Observer).
+     *
+     * @return array Array of role objects
+     */
+    public static function get_assignable_checklist_roles(): array {
+        return array_values(array_filter(
+            self::get_bookit_roles(),
+            static fn($role): bool => ($role->shortname ?? '') !== 'bookit_observer'
+        ));
+    }
+
+    /**
+     * Role id for bookit_observer, or null if the role is not installed.
+     *
+     * @return int|null
+     */
+    public static function get_observer_role_id(): ?int {
+        foreach (self::get_bookit_roles() as $role) {
+            if (($role->shortname ?? '') === 'bookit_observer') {
+                return (int)$role->id;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Remove Observer from a list of checklist role ids before saving.
+     *
+     * @param array $roleids
+     * @return array
+     */
+    public static function strip_observer_roleids(array $roleids): array {
+        $observerid = self::get_observer_role_id();
+        if ($observerid === null) {
+            return array_values(array_map('intval', $roleids));
+        }
+        $filtered = [];
+        foreach ($roleids as $roleid) {
+            $id = (int)$roleid;
+            if ($id !== $observerid) {
+                $filtered[] = $id;
+            }
+        }
+        return array_values($filtered);
+    }
+
+    /**
+     * Absolute due timestamp for a checklist item relative to an event start.
+     *
+     * @param int $eventstart Event start unix timestamp
+     * @param string|null $duedaysrelation none|before|after
+     * @param int|null $duedaysoffset Day offset (not seconds)
+     * @return int|null Null when no due date applies
+     */
+    public static function get_absolute_due_timestamp(
+        int $eventstart,
+        ?string $duedaysrelation,
+        ?int $duedaysoffset
+    ): ?int {
+        if ($eventstart <= 0) {
+            return null;
+        }
+        $relation = $duedaysrelation ?? 'none';
+        if ($relation === '' || $relation === 'none') {
+            return null;
+        }
+        $days = max(0, (int)($duedaysoffset ?? 0));
+        $offset = $days * DAYSECS;
+        if ($relation === 'before') {
+            return $eventstart - $offset;
+        }
+        if ($relation === 'after') {
+            return $eventstart + $offset;
+        }
+        return null;
+    }
+
+    /**
+     * Whether an open checklist item is overdue for an event.
+     *
+     * @param int $eventstart
+     * @param string|null $duedaysrelation
+     * @param int|null $duedaysoffset
+     * @param bool $done
+     * @param int|null $now Defaults to time()
+     * @return bool
+     */
+    public static function is_checklist_item_overdue(
+        int $eventstart,
+        ?string $duedaysrelation,
+        ?int $duedaysoffset,
+        bool $done,
+        ?int $now = null
+    ): bool {
+        if ($done) {
+            return false;
+        }
+        $due = self::get_absolute_due_timestamp($eventstart, $duedaysrelation, $duedaysoffset);
+        if ($due === null) {
+            return false;
+        }
+        $now = $now ?? time();
+        return $due < $now;
+    }
+
+    /**
      * Get all BookIt role IDs assigned to a user.
      *
      * @param int $userid
@@ -207,6 +314,27 @@ class checklist_manager {
         $record->textclass = $textclass;
 
         return $record;
+    }
+
+    /**
+     * Tell whether a list of room ids covers every existing room.
+     *
+     * A checklist item is valid for all rooms when at least one room exists and each existing
+     * room is assigned to it. Ids of rooms that no longer exist are ignored.
+     *
+     * @param array $roomids Room ids assigned to a checklist item
+     * @return bool
+     * @throws dml_exception
+     */
+    public static function covers_all_rooms(array $roomids): bool {
+        global $DB;
+
+        $existingids = array_map('intval', $DB->get_fieldset_select('bookit_room', 'id', ''));
+        if (empty($existingids)) {
+            return false;
+        }
+
+        return empty(array_diff($existingids, array_map('intval', $roomids)));
     }
 
     /**
@@ -305,5 +433,136 @@ class checklist_manager {
                 AND ra.userid = ?";
 
         return $DB->count_records_sql($sql, [$roleid, $USER->id]) > 0;
+    }
+
+    /**
+     * Whether a master checklist category still has items.
+     *
+     * @param int $categoryid
+     * @return bool
+     */
+    public static function category_has_items(int $categoryid): bool {
+        global $DB;
+        return $DB->record_exists('bookit_checklist_item', ['categoryid' => $categoryid]);
+    }
+
+    /**
+     * Whether a master item has any event checklist state rows.
+     *
+     * @param int $itemid
+     * @return bool
+     */
+    public static function item_has_event_states(int $itemid): bool {
+        global $DB;
+        return $DB->record_exists('bookit_event_checklist_state', ['checklistitemid' => $itemid]);
+    }
+
+    /**
+     * Guard category delete — throws when the category still contains items.
+     *
+     * @param int $categoryid
+     * @return void
+     * @throws \moodle_exception
+     */
+    public static function assert_can_delete_category(int $categoryid): void {
+        if (self::category_has_items($categoryid)) {
+            throw new \moodle_exception('checklistcategory_has_items', 'mod_bookit');
+        }
+    }
+
+    /**
+     * Whether the item is shown on a confirmed booking or already has a saved state.
+     *
+     * Shown means: the item belongs to the default master checklist, has a category,
+     * is active, and at least one booking is confirmed. Event pages list that master.
+     *
+     * @param int $itemid
+     * @return bool
+     */
+    public static function item_is_assigned(int $itemid): bool {
+        if (self::item_has_event_states($itemid)) {
+            return true;
+        }
+        return self::item_is_shown_on_confirmed_booking($itemid);
+    }
+
+    /**
+     * Active item of the default master, displayed because a confirmed booking exists.
+     *
+     * @param int $itemid
+     * @return bool
+     */
+    public static function item_is_shown_on_confirmed_booking(int $itemid): bool {
+        global $DB;
+
+        $default = self::get_default_master();
+        if ($default === null) {
+            return false;
+        }
+
+        $sql = "SELECT i.id
+                  FROM {bookit_checklist_item} i
+                 WHERE i.id = :itemid
+                   AND i.masterid = :masterid
+                   AND i.categoryid IS NOT NULL
+                   AND i.categoryid <> 0
+                   AND COALESCE(i.active, 1) = 1
+                   AND EXISTS (
+                       SELECT 1
+                         FROM {bookit_event} e
+                        WHERE e.bookingstatus = :confirmed
+                   )";
+
+        return $DB->record_exists_sql($sql, [
+            'itemid' => $itemid,
+            'masterid' => $default->id,
+            'confirmed' => event_access_manager::BOOKINGSTATUS_CONFIRMED,
+        ]);
+    }
+
+    /**
+     * Guard item delete. Assigned items can only be deactivated.
+     *
+     * @param int $itemid
+     * @return void
+     * @throws \moodle_exception
+     */
+    public static function assert_can_delete_item(int $itemid): void {
+        if (self::item_is_assigned($itemid)) {
+            throw new \moodle_exception('checklistitem_has_event_states', 'mod_bookit');
+        }
+    }
+
+    /**
+     * Guard deleting a whole checklist while one of its items is assigned.
+     *
+     * Does not delete the master row. Callers keep the existing no-op delete.
+     *
+     * @param int $masterid
+     * @return void
+     * @throws \moodle_exception
+     */
+    public static function assert_can_delete_master(int $masterid): void {
+        global $DB;
+
+        $itemids = $DB->get_fieldset_select('bookit_checklist_item', 'id', 'masterid = ?', [$masterid]);
+        foreach ($itemids as $itemid) {
+            if (self::item_is_assigned((int) $itemid)) {
+                throw new \moodle_exception('checklistmaster_has_assigned_items', 'mod_bookit');
+            }
+        }
+    }
+
+    /**
+     * Set master checklist item active flag.
+     *
+     * @param int $itemid
+     * @param bool $active
+     * @return void
+     */
+    public static function set_item_active(int $itemid, bool $active): void {
+        $item = bookit_checklist_item::from_database($itemid);
+        $item->active = $active ? 1 : 0;
+        $item->save();
     }
 }

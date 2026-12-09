@@ -63,6 +63,7 @@ class import_checklist_form extends dynamic_form {
         // Add info box with help text.
         $data = [
             'import_help' => get_string('import_help', 'mod_bookit'),
+            'import_noduplicatecheck' => get_string('import_noduplicatecheck', 'mod_bookit'),
         ];
         $importinfo = $OUTPUT->render_from_template('mod_bookit/masterchecklist/bookit_checklist_importinfo', $data);
         $mform->addElement('static', 'import_info', '', $importinfo);
@@ -95,7 +96,7 @@ class import_checklist_form extends dynamic_form {
      * Check if the current user has access to this form.
      */
     protected function check_access_for_dynamic_submission(): void {
-        // Add capability check if needed.
+        require_capability('mod/bookit:managemasterchecklist', \context_system::instance());
     }
 
     /**
@@ -151,18 +152,26 @@ class import_checklist_form extends dynamic_form {
             $importrooms = !empty($data->import_rooms);
             $result = $sharingmanager->import_master_checklist_csv($masterid, $csvdata, $importrooms);
 
+            $redirecturl = new \moodle_url('/mod/bookit/admin/master_checklist.php');
             if ($result['success']) {
+                $redirecturl->param('importsuccess', 1);
                 return [
                     'success' => true,
                     'message' => get_string('importsuccessful', 'mod_bookit', $result['imported']),
-                    'reload' => true,
-                ];
-            } else {
-                return [
-                    'success' => false,
-                    'message' => $result['message'],
+                    'redirecturl' => $redirecturl->out(false),
+                    'reload' => false,
                 ];
             }
+
+            global $SESSION;
+            $message = $result['message'] ?? get_string('importfailed', 'mod_bookit', '');
+            $SESSION->mod_bookit_checklist_import_error = $message;
+            $redirecturl->param('importerror', 1);
+            return [
+                'success' => false,
+                'message' => $message,
+                'redirecturl' => $redirecturl->out(false),
+            ];
         }
 
         return ['success' => false, 'message' => get_string('missingdata', 'mod_bookit')];

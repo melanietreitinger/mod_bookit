@@ -31,7 +31,7 @@ Feature: Preserve notification slot messages
     And I wait "1" seconds
     And I set the field "before_due_time[number]" to "7"
     And I set the field "before_due_messagetext[text]" to "This is my behat notification edit test message. Cool."
-    And I set the field "Recipient" to "BookIt_Observer, BookIt_Service-Team"
+    And I set the field "Recipient" to "BookIt_Examiner, BookIt_Service-Team"
     And I click on "button[data-action='save']" "css_element"
     And I wait "1" seconds
     And I click on "button[id^='edit-checklistitem-']" "css_element" in the "Reserve room" "table_row"
@@ -58,7 +58,7 @@ Feature: Preserve notification slot messages
     And I wait "1" seconds
     And I set the field "before_due_time[number]" to "7"
     And I set the field "before_due_messagetext[text]" to "This is my behat notification edit test message. Cool."
-    And I set the field "Recipient" to "BookIt_Observer, BookIt_Service-Team"
+    And I set the field "Recipient" to "BookIt_Examiner, BookIt_Service-Team"
     And I click on "button[data-action='save']" "css_element"
     And I wait "1" seconds
     And I click on "button[id^='edit-checklistitem-']" "css_element" in the "Reserve room" "table_row"

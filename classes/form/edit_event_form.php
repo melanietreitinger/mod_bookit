@@ -58,6 +58,9 @@ use function bookit_allowed_weekdays;
  */
 class edit_event_form extends dynamic_form {
 // phpcs:enable moodle.Commenting.ValidTags.Invalid,moodle.Commenting.DocblockDescription.Missing
+    /** @var bool Whether the form ends with the link to the checklist of the booking. */
+    private bool $checklistlinkadded = false;
+
     /** @var bookit_event|stdClass|null An event, if an existing one is getting edited. */
     private bookit_event|stdClass|null $event = null;
 
@@ -753,6 +756,51 @@ class edit_event_form extends dynamic_form {
             }
             $this->add_resources_fields($mform, $resourcesdata, $bookingcompleted, $bookedresources);
         }
+
+        // Checklist shortcut for existing events (same gate/URL as overview). It is the last element
+        // of the form and gets moved next to the action buttons of the dialogue on the client side.
+        if (
+            $existingevent
+            && !empty($cmid)
+            && event_access_manager::can_view_event_checklist($existingevent, $context, (int)$USER->id)
+        ) {
+            $checklisturl = new \moodle_url('/mod/bookit/view/event_checklist_view.php', [
+                'id' => (int)$cmid,
+                'eventid' => (int)$existingevent->id,
+            ]);
+            $checklistlink = \html_writer::link(
+                $checklisturl,
+                get_string('checklist', 'mod_bookit'),
+                [
+                    'class' => 'btn btn-secondary',
+                    'data-region' => 'bookit-event-form-checklist',
+                ]
+            );
+            $mform->addElement('html', \html_writer::div(
+                $checklistlink,
+                'd-flex justify-content-end mb-3',
+                ['data-region' => 'bookit-event-form-checklist-container']
+            ));
+            $this->checklistlinkadded = true;
+        }
+    }
+
+    /**
+     * Render the form and request the script that moves the checklist link next to the action buttons.
+     *
+     * The dialogue only receives scripts requested while the form is rendered. That also holds when
+     * the form is sent again after a failed validation.
+     *
+     * @return string HTML code for the form
+     */
+    public function render() {
+        global $PAGE;
+
+        if ($this->checklistlinkadded) {
+            $PAGE->requires->js_call_amd('mod_bookit/event_form_checklist_button', 'init');
+        }
+
+        return parent::render();
     }
 
     /**
