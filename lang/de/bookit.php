@@ -396,6 +396,10 @@ $string['overview_column_date'] = 'Datum';
 $string['overview_column_datetime'] = 'Datum und Uhrzeit';
 $string['overview_column_id'] = 'ID';
 $string['overview_column_myrole'] = 'Meine Rolle';
+$string['overview_column_participants'] = 'Teilnehmende';
+$string['overview_column_participants_help'] = 'Die erste Zahl gibt die geplante Anzahl der Teilnehmenden an. Die zweite Zahl nach dem „|“ steht für die tatsächliche Anzahl der Teilnehmenden, die bei der Veranstaltung anwesend waren. Solange die tatsächliche Anzahl noch nicht eingetragen ist, erscheint hier „-“.
+
+Beispiel vor der Veranstaltung: „42 | -“. Beispiel nach der Veranstaltung, wenn die tatsächliche Anzahl (41) eingetragen wurde: „42 | 41“.';
 $string['overview_column_personincharge'] = 'Verantwortliche Person';
 $string['overview_column_progress'] = 'Fortschritt';
 $string['overview_column_resources'] = 'Ressourcen';
@@ -574,6 +578,7 @@ $string['room_overwrite_extratimebefore'] = 'Globale extratimebefore-Einstellung
 $string['room_seats'] = 'Anzahl an Plätzen';
 $string['room_shortname'] = 'Kurzname';
 $string['room_shortname_help'] = 'Kurzname des Raums mit maximal 6 Zeichen. Dieser wird in der Kalenderansicht verwendet.';
+$string['room_shortname_toolong'] = 'Der Kurzname darf nicht länger als 6 Zeichen sein.';
 $string['roomid_empty_notice'] = 'Es sind keine aktiven Räume vorhanden. Führen Sie zuerst den Install Helper aus.';
 $string['rooms'] = 'Räume';
 $string['rooms_help'] = 'Diese Räume werden dem Checklisten-Element zugewiesen. Mehrere Räume können durch Halten von STRG ausgewählt werden.';

@@ -908,7 +908,11 @@ class edit_event_form extends dynamic_form {
      * @return bool
      */
     private function is_optional_field_enabled(\stdClass $config, string $fieldname): bool {
-        $rawfields = (string)($config->calendar_optional_fields ?? '');
+        // If never saved (e.g. fresh install), all optional fields are enabled, like the settings form default.
+        if (!isset($config->calendar_optional_fields)) {
+            return true;
+        }
+        $rawfields = (string)$config->calendar_optional_fields;
         $enabledfields = array_values(array_filter(array_map('trim', explode(',', $rawfields))));
 
         return in_array($fieldname, $enabledfields, true);
@@ -1240,6 +1244,19 @@ class edit_event_form extends dynamic_form {
                 $formdata->extratimeafter = $submittedextratimeafter === ''
                     ? null
                     : (int)$submittedextratimeafter;
+            }
+        }
+
+        // Issue #238: Events store resolved extra times. On a room change, values that still match the
+        // previous room's defaults are re-resolved from the new room; explicit overrides are kept.
+        if ($currentevent && isset($formdata->roomid) && (int)$formdata->roomid !== (int)$currentevent->roomid) {
+            $previousroom = room::get_record(['id' => $currentevent->roomid], IGNORE_MISSING) ?: null;
+            foreach (['extratimebefore', 'extratimeafter'] as $field) {
+                $previousdefault = (int)($previousroom?->get($field) ?? get_config('mod_bookit', $field));
+                $value = $formdata->{$field} ?? null;
+                if ($value === null || $value === '' || (int)$value === $previousdefault) {
+                    $formdata->{$field} = null;
+                }
             }
         }
         $event = bookit_event::from_record($formdata);

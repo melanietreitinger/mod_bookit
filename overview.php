@@ -254,6 +254,26 @@ $selectedsemesterids = $hasexplicitsemesterfilter
 $hasexplicitsemesterfilter =
     $hasexplicitsemesterfilter || $hascookiesemesterfilter;
 
+// "My events" lists only current and future bookings; past ones are in "History".
+// Past terms are therefore no filter option there, and a stored past term must not stay selected invisibly.
+$ismyeventsview = !$canviewrequestworkspace && !$historyactive;
+if ($ismyeventsview) {
+    $currentsemester = event_manager::get_current_semester();
+    $selectedsemesterids = array_values(array_filter(
+        $selectedsemesterids,
+        static fn($semesterid): bool => (int)$semesterid >= $currentsemester
+    ));
+}
+
+// "History" lists only past bookings, so future terms are no filter option there either.
+if ($historyactive) {
+    $currentsemester = event_manager::get_current_semester();
+    $selectedsemesterids = array_values(array_filter(
+        $selectedsemesterids,
+        static fn($semesterid): bool => (int)$semesterid <= $currentsemester
+    ));
+}
+
 $search = optional_param(
     'search',
     '',
@@ -535,7 +555,7 @@ if ($canviewrequestworkspace) {
 $openrequests = [];
 $rejectedcancelledqueue = [];
 $confirmedrequests = [];
-$semesteroptionssource = event_manager::get_semester_filter_options();
+$semesteroptionssource = event_manager::get_semester_filter_options(null, $ismyeventsview, $historyactive);
 $semesteroptions = [];
 foreach ($semesteroptionssource as $value => $label) {
     $semesteroptions[] = [
@@ -690,6 +710,9 @@ $templatecontext = [
     'overviewcolumndatetime' => get_string('overview_column_datetime', 'mod_bookit'),
     'overviewcolumnid' => get_string('overview_column_id', 'mod_bookit'),
     'overviewcolumntitle' => get_string('overview_column_title', 'mod_bookit'),
+    'overviewcolumnparticipants' => get_string('overview_column_participants', 'mod_bookit'),
+    'participantshelpicon' => (new \core\output\help_icon('overview_column_participants', 'mod_bookit'))
+        ->export_for_template($OUTPUT),
     'overviewcolumnroom' => get_string('overview_column_room', 'mod_bookit'),
     'overviewcolumnpersonincharge' => get_string('overview_column_personincharge', 'mod_bookit'),
     'overviewcolumnmyrole' => get_string('overview_column_myrole', 'mod_bookit'),
@@ -804,7 +827,7 @@ $prepareeventrow = function (
     }
 
     $datestr = userdate($ev->starttime, '%d.%m.%Y');
-    $datetimestr = userdate((int)$ev->starttime, get_string('strftimedatetime', 'langconfig'));
+        $datetimestr = event_manager::format_event_datetime_range((int)$ev->starttime, (int)$ev->endtime);
     $canviewchecklist = event_access_manager::can_view_event_checklist($ev, $context, (int)$USER->id);
     $canviewresources = event_access_manager::can_view_event_resources($ev, $context, (int)$USER->id);
 
@@ -864,6 +887,7 @@ $prepareeventrow = function (
         'is_reserved_projection' => $isreservedprojection,
         'caneventdetails' => $caneventdetails,
         'room' => s($room),
+        'participants' => $isreservedprojection ? '-' : event_manager::format_participants_summary($ev),
         'personincharge' => s($pic),
         'myrole' => s($myrole),
         'createdby' => s($createdby),

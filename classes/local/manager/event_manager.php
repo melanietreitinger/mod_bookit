@@ -325,7 +325,10 @@ class event_manager {
                 e.supportpersons,
                 e.usercreated,
                 e.usermodified,
+                e.participantsamount,
+                e.totalparticipantsamount,
                 r.name AS room
+
             FROM {bookit_event} e
             LEFT JOIN {bookit_room} r ON r.id = e.roomid
             WHERE
@@ -505,10 +508,13 @@ class event_manager {
             e.supportpersons,
             e.usercreated,
             e.usermodified,
+            e.participantsamount,
+            e.totalparticipantsamount,
             creator.firstname AS creatorfirstname,
             creator.lastname AS creatorlastname,
             creator.deleted AS creatordeleted,
             COALESCE(r.name, '') AS room,
+
             " . $DB->sql_fullname('pic.firstname', 'pic.lastname') . " AS personincharge,
             " . $DB->sql_fullname('creator.firstname', 'creator.lastname') . ' AS createdby';
 
@@ -872,16 +878,28 @@ class event_manager {
      * Build semester filter options around the current semester.
      *
      * @param int|null $referencetime
+     * @param bool $excludepast Only offer the current and future semesters (used by "My events").
+     * @param bool $excludefuture Only offer the current and past semesters (used by "History").
      * @return array
      */
-    public static function get_semester_filter_options(?int $referencetime = null): array {
+    public static function get_semester_filter_options(
+        ?int $referencetime = null,
+        bool $excludepast = false,
+        bool $excludefuture = false
+    ): array {
         $currentsemester = self::get_current_semester($referencetime);
         $baseyear = (int)floor($currentsemester / 10);
         $options = [];
 
         for ($year = $baseyear - 1; $year <= $baseyear + 1; $year++) {
-            $options[($year * 10) + 1] = get_string('event_semester_summer', 'mod_bookit') . ' ' . $year;
-            $options[($year * 10) + 2] = get_string('event_semester_winter', 'mod_bookit') . ' ' . $year;
+            $semester = ($year * 10) + 1;
+            if ((!$excludepast || $semester >= $currentsemester) && (!$excludefuture || $semester <= $currentsemester)) {
+                $options[$semester] = get_string('event_semester_summer', 'mod_bookit') . ' ' . $year;
+            }
+            $semester = ($year * 10) + 2;
+            if ((!$excludepast || $semester >= $currentsemester) && (!$excludefuture || $semester <= $currentsemester)) {
+                $options[$semester] = get_string('event_semester_winter', 'mod_bookit') . ' ' . $year;
+            }
         }
 
         return $options;
@@ -1020,11 +1038,42 @@ class event_manager {
             'showresourcescolumn' => $isreporting,
             'showcancelcolumn' => false,
             'showreactivatecolumn' => in_array($workspacetab, ['history', 'rejectedcancelled'], true),
-            'showtablesearch' => $isqueue,
+            'showtablesearch' => $isqueue || $isreporting,
             'enableworkflowhistory' => true,
             'emptymessage' => $emptymessages[$workspacetab] ?? 'overview_no_results',
             'requesttab' => $workspacetab,
         ];
+    }
+
+    /**
+     * Human-readable label for a booking workflow history action.
+     *
+     * Some records store actions in US spelling ("self_canceled"), while the language strings
+     * use "cancelled". Unknown actions fall back to the raw key instead of a missing-string error.
+     *
+     * @param string $action
+     * @return string
+     */
+    public static function get_history_action_label(string $action): string {
+        $action = self::normalise_history_action($action);
+        if (get_string_manager()->string_exists('history_action_' . $action, 'mod_bookit')) {
+            return get_string('history_action_' . $action, 'mod_bookit');
+        }
+        return s($action);
+    }
+
+    /**
+     * Map alternative spellings of history actions to the canonical action key.
+     *
+     * @param string $action
+     * @return string
+     */
+    private static function normalise_history_action(string $action): string {
+        $aliases = [
+            'canceled' => 'cancelled',
+            'self_canceled' => 'self_cancelled',
+        ];
+        return $aliases[$action] ?? $action;
     }
 
     /**
@@ -1051,7 +1100,7 @@ class event_manager {
             return '';
         }
 
-        $summary = get_string('history_action_' . $action, 'mod_bookit') . ' · '
+        $summary = self::get_history_action_label($action) . ' · '
             . userdate((int)$latesthistory->timecreated, get_string('strftimedatetime', 'langconfig'));
         if (event_access_manager::can_user_view_workflow_history_actor_identity($event, $context, $userid)) {
             $actorname = trim(($latesthistory->firstname ?? '') . ' ' . ($latesthistory->lastname ?? ''));
@@ -1140,7 +1189,7 @@ class event_manager {
                 continue;
             }
 
-            $summary = get_string('history_action_' . $entry->action, 'mod_bookit') . ' · '
+            $summary = self::get_history_action_label((string)$entry->action) . ' · '
                 . userdate((int)$entry->timecreated, get_string('strftimedatetime', 'langconfig'));
             if (event_access_manager::can_user_view_workflow_history_actor_identity($event, $context, $userid)) {
                 $actorname = trim(($entry->firstname ?? '') . ' ' . ($entry->lastname ?? ''));
@@ -1230,6 +1279,8 @@ class event_manager {
                 e.supportpersons,
                 e.usercreated,
                 e.usermodified,
+                e.participantsamount,
+                e.totalparticipantsamount,
                 creator.firstname AS creatorfirstname,
                 creator.lastname AS creatorlastname,
                 creator.deleted AS creatordeleted,
@@ -1949,7 +2000,7 @@ class event_manager {
         }
 
         $entry = reset($latest);
-        return (string)($entry->action ?? '') === 'self_cancelled'
+        return self::normalise_history_action((string)($entry->action ?? '')) === 'self_cancelled'
             && (int)($entry->oldstatus ?? -1) === event_access_manager::BOOKINGSTATUS_NEW
             && (int)($entry->newstatus ?? -1) === event_access_manager::BOOKINGSTATUS_CANCELED;
     }
@@ -2313,6 +2364,38 @@ class event_manager {
      */
     public static function get_booking_status_label(int $status): string {
         return get_string('event_bookingstatus_' . $status, 'mod_bookit');
+    }
+
+    /**
+     * Format an event's time span for the "Date and time" column, e.g. "18 November 2026, 9:10 AM - 10:25 AM".
+     *
+     * The end shows only the time on the same day and the full date and time otherwise.
+     *
+     * @param int $starttime
+     * @param int $endtime
+     * @return string
+     */
+    public static function format_event_datetime_range(int $starttime, int $endtime): string {
+        $start = userdate($starttime, get_string('strftimedatetime', 'langconfig'));
+        if ($endtime <= $starttime) {
+            return $start;
+        }
+        $sameday = userdate($starttime, '%Y%m%d') === userdate($endtime, '%Y%m%d');
+        $endformat = get_string($sameday ? 'strftimetime' : 'strftimedatetime', 'langconfig');
+        return $start . ' - ' . userdate($endtime, $endformat);
+    }
+
+    /**
+     * Format planned and actual participants for the overview tables as "planned | actual", e.g. "42 | -".
+     *
+     * Missing values are shown as "-".
+     *
+     * @param stdClass $event Record with participantsamount and totalparticipantsamount.
+     * @return string
+     */
+    public static function format_participants_summary(stdClass $event): string {
+        $format = static fn($value): string => ($value === null || $value === '') ? '-' : (string)(int)$value;
+        return $format($event->participantsamount ?? null) . ' | ' . $format($event->totalparticipantsamount ?? null);
     }
 
     /**

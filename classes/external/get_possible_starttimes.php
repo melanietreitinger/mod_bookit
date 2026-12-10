@@ -129,8 +129,16 @@ class get_possible_starttimes extends external_api {
             $blockingstatuses = [2];
             [$sqlpart, $params] = $DB->get_in_or_equal($blockingstatuses, SQL_PARAMS_NAMED);
             $sqlconditions[] = "e.bookingstatus $sqlpart";
-        } // Else the room is in room::OVERLAPPING_ALLOW_NONE mode.
-
+        } else {
+            // Room is in room::OVERLAPPING_ALLOW_NONE mode (#242): cancelled and rejected requests free their slot.
+            [$sqlpart, $params] = $DB->get_in_or_equal(
+                [event_access_manager::BOOKINGSTATUS_CANCELED, event_access_manager::BOOKINGSTATUS_REJECTED],
+                SQL_PARAMS_NAMED,
+                'param',
+                false
+            );
+            $sqlconditions[] = "e.bookingstatus $sqlpart";
+        }
         if ($excepteventid) {
             $sqlconditions[] = 'e.id != :excepteventid';
             $params['excepteventid'] = $excepteventid;
@@ -458,6 +466,10 @@ class get_possible_starttimes extends external_api {
             'overwriteextratimeafter' => $overwriteextratimeafter,
             'effectiveextratimebefore' => $effectiveextratimebefore,
             'effectiveextratimeafter' => $effectiveextratimeafter,
+            'roomextratimebefore' => (int)($selectedroom->get('extratimebefore')
+                ?? get_config('mod_bookit', 'extratimebefore')),
+            'roomextratimeafter' => (int)($selectedroom->get('extratimeafter')
+                ?? get_config('mod_bookit', 'extratimeafter')),
         ];
     }
 
@@ -487,6 +499,8 @@ class get_possible_starttimes extends external_api {
                 'overwriteextratimeafter' => new external_value(PARAM_BOOL),
                 'effectiveextratimebefore' => new external_value(PARAM_INT),
                 'effectiveextratimeafter' => new external_value(PARAM_INT),
+                'roomextratimebefore' => new external_value(PARAM_INT, 'Default extra time before of the selected room'),
+                'roomextratimeafter' => new external_value(PARAM_INT, 'Default extra time after of the selected room'),
             ]);
     }
 }
