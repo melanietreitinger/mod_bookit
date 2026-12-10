@@ -2386,11 +2386,11 @@ class event_manager {
      */
     public static function get_resource_status_bootstrap_badge_class(string $status): string {
         return match ($status) {
-            'requested' => 'badge-secondary',
-            'confirmed' => 'badge-success',
-            'inprogress' => 'badge-primary',
-            'rejected' => 'badge-danger',
-            default => 'badge-secondary',
+            'requested' => 'text-bg-secondary',
+            'confirmed' => 'text-bg-success',
+            'inprogress' => 'text-bg-primary',
+            'rejected' => 'text-bg-danger',
+            default => 'text-bg-secondary',
         };
     }
 

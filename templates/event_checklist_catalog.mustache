@@ -58,7 +58,7 @@
 <div class="d-flex justify-content-center">
     <div id="mod-bookit-event-checklist-spinner" class="my-5">
         <div class="spinner-border text-primary" style="width: 4rem; height: 4rem;" role="status">
-            <span class="sr-only">{{#str}}loading, core{{/str}}</span>
+            <span class="visually-hidden">{{#str}}loading, core{{/str}}</span>
         </div>
     </div>
 <div id="mod-bookit-event-checklist-container"
@@ -104,7 +104,7 @@
     {{#hasitems}}
     <div class="list-group">
         {{#categories}}
-        <div class="list-group-item list-group-item-secondary font-weight-bold py-2 px-3">
+        <div class="list-group-item list-group-item-secondary fw-bold py-2 px-3">
             {{{name}}}
         </div>
         {{#items}}
@@ -113,7 +113,7 @@
              data-itemid="{{id}}"
              data-itemdone="{{done}}">
             <input type="checkbox"
-                   class="mr-3"
+                   class="me-3"
                    data-region="event-checklist-item-checkbox"
                    id="event-checklist-item-{{id}}"
                    {{#done}}checked{{/done}}

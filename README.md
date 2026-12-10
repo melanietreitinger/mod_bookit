@@ -5,9 +5,18 @@ BookIt is a Moodle activity which allows the booking of exam dates for teachers 
 The requirements for digital exams and the associated processes vary at each institution. 
 Therefore, BookIt provides adaptability and configurability in many details.
 
+## Compatibility
+
+| Moodle      | PHP       | Plugin branch                        |
+|-------------|-----------|--------------------------------------|
+| 5.1 – 5.3   | 8.2 – 8.4 | `main` (this branch)                 |
+| 4.5 (LTS)   | 8.1 – 8.3 | separate 4.5 branch (bugfixes only)  |
+
+Moodle 5.3 itself requires PHP 8.3 or later.
+
 ## Installation
 
-Install the plugin to the folder `mod/bookit`.
+Install the plugin to the folder `mod/bookit` (Moodle 5.1 and later: `public/mod/bookit`).
 
 ## Settings
 

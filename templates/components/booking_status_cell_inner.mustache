@@ -55,15 +55,15 @@
 <div class="small text-muted mt-1">{{latesthistorysummary}}</div>
 {{/showhistorysummary}}
 {{#showhistorydetails}}
-<details class="mt-2 text-left mod-bookit-history-details">
-    <summary class="small font-weight-bold">{{historydetailslabel}}</summary>
+<details class="mt-2 text-start mod-bookit-history-details">
+    <summary class="small fw-bold">{{historydetailslabel}}</summary>
     {{#hashistoryentries}}
     <ul class="list-unstyled small mb-0 mt-2">
         {{#historyentries}}
         <li class="mb-2">
             <div>{{summary}}</div>
             {{#haschanges}}
-            <ul class="mb-0 pl-3">
+            <ul class="mb-0 ps-3">
                 {{#changes}}
                 <li>{{text}}</li>
                 {{/changes}}
@@ -85,22 +85,22 @@
 {{^showoptions}}
 <div class="mod-bookit-status-chip {{statusclass}} mod-bookit-status-chip-{{statusgroupkey}}"
      style="{{statusstyle}}">
-    <div class="font-weight-bold">{{statustext}}</div>
+    <div class="fw-bold">{{statustext}}</div>
     <div class="small">{{statusgrouptext}}</div>
 </div>
 {{#showhistorysummary}}
 <div class="small text-muted mt-1">{{latesthistorysummary}}</div>
 {{/showhistorysummary}}
 {{#showhistorydetails}}
-<details class="mt-2 text-left mod-bookit-history-details">
-    <summary class="small font-weight-bold">{{historydetailslabel}}</summary>
+<details class="mt-2 text-start mod-bookit-history-details">
+    <summary class="small fw-bold">{{historydetailslabel}}</summary>
     {{#hashistoryentries}}
     <ul class="list-unstyled small mb-0 mt-2">
         {{#historyentries}}
         <li class="mb-2">
             <div>{{summary}}</div>
             {{#haschanges}}
-            <ul class="mb-0 pl-3">
+            <ul class="mb-0 ps-3">
                 {{#changes}}
                 <li>{{text}}</li>
                 {{/changes}}

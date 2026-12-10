@@ -1493,7 +1493,7 @@ class edit_event_form extends dynamic_form {
                     [0, 1]
                 );
 
-                // Info icon with popover (Moodle-native pattern: data-toggle=popover, trigger=focus).
+                // Info icon with popover (Moodle-native pattern: data-bs-toggle=popover, trigger=focus).
                 $popoverparts = [];
                 if (!empty($resource['description'])) {
                     $popoverparts[] = s($resource['description']);
@@ -1504,9 +1504,9 @@ class edit_event_form extends dynamic_form {
                 if (!empty($popoverparts)) {
                     $popovercontent = implode('<br>', $popoverparts);
                     $infoicon = '<a class="btn btn-link p-0 ms-1 icon-no-margin" role="button" tabindex="0"'
-                        . ' data-container="body" data-toggle="popover"'
-                        . ' data-placement="right" data-content="' . $popovercontent . '"'
-                        . ' data-html="true" data-trigger="focus"'
+                        . ' data-bs-container="body" data-bs-toggle="popover"'
+                        . ' data-bs-placement="right" data-bs-content="' . $popovercontent . '"'
+                        . ' data-bs-html="true" data-bs-trigger="focus"'
                         . ' aria-label="' . get_string('resources:info', 'mod_bookit') . '">'
                         . '<i class="fa fa-info-circle text-info"></i>'
                         . '</a>';

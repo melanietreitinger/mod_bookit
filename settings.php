@@ -127,7 +127,7 @@ if ($hassiteconfig) {
         $link = \html_writer::link(
             $url,
             $presetfile,
-            ['class' => 'font-weight-bold', 'download' => $presetfile]
+            ['class' => 'fw-bold', 'download' => $presetfile]
         );
         // Extract role key from filename (e.g. "bookit_bookingperson.xml" -> "bookingperson").
         $rolekey = preg_replace('/^bookit_/', '', $presetfile);

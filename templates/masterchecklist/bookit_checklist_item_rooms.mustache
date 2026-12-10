@@ -29,11 +29,11 @@
 <td class="align-middle py-3" data-bookit-checklistitem-tabledata-roomids-id="{{id}}">
     <div class="d-flex flex-wrap align-items-center">
     {{#isallrooms}}
-        <span class="badge badge-secondary">{{#str}}allrooms, mod_bookit{{/str}}</span>
+        <span class="badge text-bg-secondary">{{#str}}allrooms, mod_bookit{{/str}}</span>
     {{/isallrooms}}
     {{^isallrooms}}
     {{#roomnames}}
-        <span class="badge {{textclass}} mr-1 mb-1"
+        <span class="badge {{textclass}} me-1 mb-1"
             style="opacity: 0.8;background-color: {{eventcolor}};"
             title="{{roomname}}"
             data-bookit-checklistitem-tabledata-room-color="{{eventcolor}}"

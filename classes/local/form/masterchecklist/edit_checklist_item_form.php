@@ -349,9 +349,9 @@ class edit_checklist_item_form extends dynamic_form {
         $fields['rolenames'] = [];
         foreach ($data['roleids'] as $roleid) {
             if (checklist_manager::user_has_bookit_role((int) $roleid)) {
-                $extraclasses = 'badge badge-warning text-dark';
+                $extraclasses = 'badge text-bg-warning';
             } else {
-                $extraclasses = 'badge badge-primary text-light';
+                $extraclasses = 'badge text-bg-primary';
             }
             $fields['rolenames'][] = [
                 'roleid' => (int) $roleid,

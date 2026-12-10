@@ -337,7 +337,7 @@ class bookit_checklist_item implements named_templatable, \renderable {
                 $roledata = [
                     'rolename' => get_string('missing_role', 'mod_bookit'),
                     'roleid' => (int) $roleid,
-                    'extraclasses' => 'badge badge-warning text-dark',
+                    'extraclasses' => 'badge text-bg-warning',
                     'is_missing_role' => true,
                 ];
             } else {
@@ -349,9 +349,9 @@ class bookit_checklist_item implements named_templatable, \renderable {
 
                 // Check if current user has this specific role.
                 if (checklist_manager::user_has_bookit_role((int) $roleid)) {
-                    $roledata['extraclasses'] = 'badge badge-warning text-dark';
+                    $roledata['extraclasses'] = 'badge text-bg-warning';
                 } else {
-                    $roledata['extraclasses'] = 'badge badge-primary text-light';
+                    $roledata['extraclasses'] = 'badge text-bg-primary';
                 }
             }
 

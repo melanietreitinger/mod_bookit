@@ -22,8 +22,11 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-define(['core/notification', 'core/str'], function(Notification, Str) {
+define(['core/notification', 'core/str', 'theme_boost/bootstrap/tooltip'], function(Notification, Str, TooltipModule) {
     'use strict';
+
+    // ES module default export, consumed from AMD.
+    const Tooltip = TooltipModule.default || TooltipModule;
 
     /**
      * Get the row container for a resource checkbox element.
@@ -308,12 +311,14 @@ define(['core/notification', 'core/str'], function(Notification, Str) {
                     badges[i].style.display = 'none';
                 }
                 const overflow = document.createElement('span');
-                overflow.className = 'badge badge-light text-muted ms-1';
+                overflow.className = 'badge bg-light text-muted ms-1';
                 overflow.setAttribute('data-bs-toggle', 'tooltip');
                 overflow.setAttribute('data-bs-placement', 'top');
                 overflow.title = hiddenNames;
                 overflow.textContent = '+' + overflowCount;
                 span.appendChild(overflow);
+                // Dynamically created: Bootstrap 5 does not pick this up automatically.
+                Tooltip.getOrCreateInstance(overflow);
             }
         });
     }

@@ -28,6 +28,28 @@ import ModalForm from 'core_form/modalform';
 import {get_string as getString} from 'core/str';
 import Ajax from 'core/ajax';
 import ResourceCategory from './resource_category';
+import Tooltip from 'theme_boost/bootstrap/tooltip';
+
+const TOOLTIP_SELECTOR = '[data-bs-toggle="tooltip"]';
+
+/**
+ * Bootstrap 5 only initialises tooltips present at page load or inserted via core/templates.
+ * Badges built here with createElement need to be initialised explicitly.
+ *
+ * @param {HTMLElement} root
+ */
+const enableTooltips = (root) => {
+    root.querySelectorAll(TOOLTIP_SELECTOR).forEach(el => Tooltip.getOrCreateInstance(el));
+};
+
+/**
+ * Dispose tooltips before their elements are removed, so no orphaned tooltip stays visible.
+ *
+ * @param {HTMLElement} root
+ */
+const disposeTooltips = (root) => {
+    root.querySelectorAll(TOOLTIP_SELECTOR).forEach(el => Tooltip.getInstance(el)?.dispose());
+};
 
 /**
  * Resource catalog component.
@@ -339,9 +361,9 @@ export default class extends BaseComponent {
                 return;
             }
             if (item.amountirrelevant) {
-                amountCell.innerHTML = '<span class="badge badge-secondary">Unlimited</span>';
+                amountCell.innerHTML = '<span class="badge text-bg-secondary">Unlimited</span>';
             } else {
-                amountCell.innerHTML = `<span class="badge badge-info">${item.amount}x</span>`;
+                amountCell.innerHTML = `<span class="badge text-bg-info">${item.amount}x</span>`;
             }
         } else if (fieldPart === 'name') {
             const nameSpan = document.querySelector(`span[data-bookit-resource-tabledata-name-id="${item.id}"]`);
@@ -419,6 +441,7 @@ export default class extends BaseComponent {
     _renderRoomBadgesForItem(item, roomsCell) {
         roomsCell.style.maxWidth = '200px';
         roomsCell.style.overflow = 'hidden';
+        disposeTooltips(roomsCell);
         roomsCell.innerHTML = '<div class="d-flex flex-nowrap align-items-center"></div>';
         const container = roomsCell.querySelector('div');
 
@@ -431,7 +454,7 @@ export default class extends BaseComponent {
         const isAllRooms = this.totalrooms > 0 && item.roomids && item.roomids.length === this.totalrooms;
         if (isAllRooms) {
             const badge = document.createElement('span');
-            badge.className = 'badge badge-secondary';
+            badge.className = 'badge text-bg-secondary';
             badge.textContent = 'All rooms';
             getString('allrooms', 'mod_bookit').then(str => {
                 badge.textContent = str;
@@ -443,7 +466,7 @@ export default class extends BaseComponent {
 
         item.roomnames.forEach(room => {
             const badge = document.createElement('a');
-            badge.className = `badge ${room.textclass} mr-1`;
+            badge.className = `badge ${room.textclass} me-1`;
             badge.style.opacity = '0.8';
             badge.style.backgroundColor = room.eventcolor;
             badge.style.textDecoration = 'none';
@@ -453,7 +476,7 @@ export default class extends BaseComponent {
             badge.dataset.bookitResourceTabledataRoomId = room.roomid;
             badge.dataset.bookitResourceRoomname = room.roomname;
             badge.dataset.bookitResourceTabledataIsRoomElement = '';
-            badge.setAttribute('data-toggle', 'tooltip');
+            badge.setAttribute('data-bs-toggle', 'tooltip');
             badge.title = room.roomname;
             badge.textContent = room.shortname || room.roomname;
             container.appendChild(badge);
@@ -478,12 +501,13 @@ export default class extends BaseComponent {
             }
             const allNames = item.roomnames.map(r => r.roomname).join(', ');
             const overflow = document.createElement('span');
-            overflow.className = 'badge badge-light text-muted mr-1';
-            overflow.setAttribute('data-toggle', 'tooltip');
+            overflow.className = 'badge bg-light text-muted me-1';
+            overflow.setAttribute('data-bs-toggle', 'tooltip');
             overflow.title = allNames;
             overflow.textContent = `+${overflowCount}`;
             container.appendChild(overflow);
         }
+        enableTooltips(container);
     }
 
     /**
@@ -531,11 +555,12 @@ export default class extends BaseComponent {
                     badges[i].style.display = 'none';
                 }
                 const overflow = document.createElement('span');
-                overflow.className = 'badge badge-light text-muted mr-1';
-                overflow.setAttribute('data-toggle', 'tooltip');
+                overflow.className = 'badge bg-light text-muted me-1';
+                overflow.setAttribute('data-bs-toggle', 'tooltip');
                 overflow.title = allNames;
                 overflow.textContent = `+${overflowCount}`;
                 container.appendChild(overflow);
+                enableTooltips(container);
             }
         });
     }

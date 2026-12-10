@@ -24,8 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 $plugin->component = 'mod_bookit';
-$plugin->version = 2026102602;
+$plugin->version = 2026112700;
 $plugin->release = '1.0.0';
-$plugin->requires = 2024100700; // Moodle 4.5 (LTS).
-$plugin->supported = [405, 406];
+$plugin->requires = 2025100600; // Moodle 5.1.
+$plugin->supported = [501, 503];
 $plugin->maturity = MATURITY_ALPHA;

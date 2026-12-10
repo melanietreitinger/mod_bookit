@@ -1716,7 +1716,7 @@ class behat_mod_bookit extends behat_base {
                 var select = document.querySelector('#bookit-bookingstatusfilter')
                     || document.querySelector('#bookit-workspace-bookingstatusfilter');
                 var tabInput = document.querySelector('form[method="get"] input[name="tab"]');
-                var badge = document.querySelector('.badge.badge-info');
+                var badge = document.querySelector('.badge.text-bg-info');
                 if (!select) {
                     return JSON.stringify({status: 'missing'});
                 }

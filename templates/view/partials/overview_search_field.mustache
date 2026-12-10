@@ -22,14 +22,14 @@
     <form action="{{searchaction}}" method="get" class="form-inline">
         <input type="hidden" name="id" value="{{cmid}}">
         <input type="hidden" name="tab" value="{{activetabparam}}">
-        <label for="bookit-filter" class="mr-2">{{#str}}search, core{{/str}}:</label>
+        <label for="bookit-filter" class="me-2">{{#str}}search, core{{/str}}:</label>
         <input type="search" id="bookit-filter" name="search" value="{{searchvalue}}"
                class="form-control w-auto d-inline">
-        <button type="submit" class="btn btn-secondary ml-2">{{#str}}search, core{{/str}}</button>
+        <button type="submit" class="btn btn-secondary ms-2">{{#str}}search, core{{/str}}</button>
     </form>
     {{/serversearch}}
     {{^serversearch}}
-    <label for="bookit-filter" class="mr-2">{{#str}}search, core{{/str}}:</label>
+    <label for="bookit-filter" class="me-2">{{#str}}search, core{{/str}}:</label>
     <input type="search" id="bookit-filter" class="form-control w-auto d-inline">
     {{/serversearch}}
 </div>

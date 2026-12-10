@@ -60,7 +60,7 @@ class settings_notifications_form extends moodleform {
             'html',
             \html_writer::div(
                 get_string('bookingstatus_notifications_desc', 'mod_bookit'),
-                'mt-3 mb-3 ml-1'
+                'mt-3 mb-3 ms-1'
             )
         );
 

@@ -49,7 +49,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">{{#str}}exportevents, mod_bookit{{/str}}</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -57,7 +57,7 @@
             <div class="modal-body">
 <p class="bookit-export-instruction mb-3">{{#str}}selectevents, mod_bookit{{/str}}</p>
                 <div class="mb-3 bookit-export-toolbar">
-                    <label for="bookit-modal-search" class="mb-1 font-weight-bold">
+                    <label for="bookit-modal-search" class="mb-1 fw-bold">
                         {{#str}}search, core{{/str}}:
                     </label>
                     <input
@@ -70,13 +70,13 @@
                 <div class="mb-3 bookit-export-toolbar">
                     <div class="form-row align-items-end">
                         <div class="form-group col-md-4 mb-2">
-                            <label for="bookit-export-start" class="mb-1 font-weight-bold">
+                            <label for="bookit-export-start" class="mb-1 fw-bold">
                         {{#str}}exportevents_from, mod_bookit{{/str}}
                             </label>
                             <input type="date" id="bookit-export-start" class="form-control">
                         </div>
                         <div class="form-group col-md-4 mb-2">
-                            <label for="bookit-export-end" class="mb-1 font-weight-bold">
+                            <label for="bookit-export-end" class="mb-1 fw-bold">
                         {{#str}}exportevents_to, mod_bookit{{/str}}
                             </label>
                             <input type="date" id="bookit-export-end" class="form-control">
@@ -89,11 +89,11 @@
                 </div>
 
                 <div class="mb-2">
-                    <div id="bookit-export-selection-count" class="font-weight-bold" aria-live="polite">                        {{#str}}exportevents_selectedcount, mod_bookit, 0{{/str}}
+                    <div id="bookit-export-selection-count" class="fw-bold" aria-live="polite">                        {{#str}}exportevents_selectedcount, mod_bookit, 0{{/str}}
                     </div>
                 </div>
                 <div class="mb-3 d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-primary mr-1" id="bookit-check-all">                        {{#str}}selectall, core{{/str}}
+                    <button type="button" class="btn btn-primary me-1" id="bookit-check-all">                        {{#str}}selectall, core{{/str}}
                     </button>
                     <button type="button" class="btn btn-secondary" id="bookit-uncheck-all">
                         {{#str}}deselectall, core{{/str}}
@@ -104,7 +104,7 @@
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     {{#str}}cancel, core{{/str}}
                 </button>
                 <button type="button" class="btn btn-primary" id="bookit-export-confirm" disabled>

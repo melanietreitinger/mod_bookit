@@ -627,6 +627,12 @@
 }
 
 /* Status badge as a faint tinted chip instead of plain grey. */
+#bookit-export-modal .bookit-export-badge {
+    background: #f8f9fa;
+    border-color: #dee2e6;
+    color: #212529;
+}
+
 #bookit-export-modal .bookit-export-status-0 .badge {
     background: #e2e3e5;
     border-color: #c6c8ca;

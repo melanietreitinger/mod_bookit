@@ -61,19 +61,19 @@
     data-itemid="{{id}}"
     data-item-resourceid="{{resourceid}}"
     data-item-status="{{status}}">
-    <td class="align-middle py-3 pl-4">
-        <span class="font-weight-medium" data-field="item-name">{{{resourcename}}}</span>
+    <td class="align-middle py-3 ps-4">
+        <span class="fw-medium" data-field="item-name">{{{resourcename}}}</span>
     </td>
     <td class="align-middle py-3 text-center" data-field="item-available-amount">
         {{#amountirrelevant}}
-            <span class="badge badge-secondary">{{#str}}resources:amount_unlimited, mod_bookit{{/str}}</span>
+            <span class="badge text-bg-secondary">{{#str}}resources:amount_unlimited, mod_bookit{{/str}}</span>
         {{/amountirrelevant}}
         {{^amountirrelevant}}
-            <span class="badge badge-info">{{availableamount}}x</span>
+            <span class="badge text-bg-info">{{availableamount}}x</span>
         {{/amountirrelevant}}
     </td>
     <td class="align-middle py-3 text-center" data-field="item-amount">
-        <span class="badge badge-dark">{{amount}}x</span>
+        <span class="badge text-bg-dark">{{amount}}x</span>
     </td>
     <td class="align-middle py-3" data-field="item-duedate">
         {{#duedate}}{{duedate}}{{/duedate}}

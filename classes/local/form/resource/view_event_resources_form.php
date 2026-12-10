@@ -102,9 +102,9 @@ class view_event_resources_form extends \moodleform {
                 if (!empty($popoverparts)) {
                     $popovercontent = implode('<br>', $popoverparts);
                     $labelhtml .= ' <a class="btn btn-link p-0 ms-1 icon-no-margin" role="button" tabindex="0"'
-                        . ' data-container="body" data-toggle="popover"'
-                        . ' data-placement="right" data-content="' . $popovercontent . '"'
-                        . ' data-html="true" data-trigger="focus"'
+                        . ' data-bs-container="body" data-bs-toggle="popover"'
+                        . ' data-bs-placement="right" data-bs-content="' . $popovercontent . '"'
+                        . ' data-bs-html="true" data-bs-trigger="focus"'
                         . ' aria-label="' . get_string('resources:info', 'mod_bookit') . '">'
                         . '<i class="fa fa-info-circle text-info"></i>'
                         . '</a>';

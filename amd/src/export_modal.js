@@ -201,12 +201,12 @@ define(['jquery', 'core/ajax', 'core/notification', 'core/str'],
                                 metaParts.push(faculty);
                             }
                             const metaLine = metaParts.filter(Boolean).join(' | ');
-                            const checkbox = '<span class="bookit-export-item-checkbox pr-2">' +
+                            const checkbox = '<span class="bookit-export-item-checkbox pe-2">' +
                                 '<input class="form-check-input mt-1" type="checkbox" value="' +
                                 e.id + '">' +
                                 '</span>';
                             const statusBadge = statusTxt
-                                ? '<span class="badge badge-light border ml-2">' + statusTxt + '</span>'
+                                ? '<span class="badge border bookit-export-badge ms-2">' + statusTxt + '</span>'
                                 : '';
 
                             const row = $(
