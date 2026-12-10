@@ -265,6 +265,15 @@ if ($ismyeventsview) {
     ));
 }
 
+// "History" lists only past bookings, so future terms are no filter option there either.
+if ($historyactive) {
+    $currentsemester = event_manager::get_current_semester();
+    $selectedsemesterids = array_values(array_filter(
+        $selectedsemesterids,
+        static fn($semesterid): bool => (int)$semesterid <= $currentsemester
+    ));
+}
+
 $search = optional_param(
     'search',
     '',
@@ -546,7 +555,7 @@ if ($canviewrequestworkspace) {
 $openrequests = [];
 $rejectedcancelledqueue = [];
 $confirmedrequests = [];
-$semesteroptionssource = event_manager::get_semester_filter_options(null, $ismyeventsview);
+$semesteroptionssource = event_manager::get_semester_filter_options(null, $ismyeventsview, $historyactive);
 $semesteroptions = [];
 foreach ($semesteroptionssource as $value => $label) {
     $semesteroptions[] = [
