@@ -23,6 +23,7 @@
  */
 
 namespace mod_bookit\local;
+
 // phpcs:disable moodle.Commenting.ValidTags.Invalid,moodle.Commenting.DocblockDescription.Missing
 /**
  * @SuppressWarnings(PHPMD)
