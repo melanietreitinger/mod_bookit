@@ -66,8 +66,8 @@ final class lang_module_name_test extends advanced_testcase {
         $this->resetAfterTest();
 
         $strings = $this->get_lang_strings('de');
-        $this->assertSame('Kalender', $strings['modulename']);
-        $this->assertSame('Kalender-Aktivitäten', $strings['modulenameplural']);
+        $this->assertSame('BookIt-Kalender', $strings['modulename']);
+        $this->assertSame('BookIt-Kalender-Aktivitäten', $strings['modulenameplural']);
         $this->assertStringNotContainsString('BookIt', $strings['modulename_help']);
     }
 }
