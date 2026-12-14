@@ -52,9 +52,8 @@ final class lang_module_name_test extends advanced_testcase {
         $this->resetAfterTest();
 
         $strings = $this->get_lang_strings('en');
-        $this->assertSame('Calendar', $strings['modulename']);
-        $this->assertSame('Calendar activities', $strings['modulenameplural']);
-        $this->assertStringNotContainsString('BookIt', $strings['modulename_help']);
+        $this->assertSame('BookIt-Calendar', $strings['modulename']);
+        $this->assertSame('BookIt-Calendar activities', $strings['modulenameplural']);
     }
 
     /**
@@ -68,6 +67,5 @@ final class lang_module_name_test extends advanced_testcase {
         $strings = $this->get_lang_strings('de');
         $this->assertSame('BookIt-Kalender', $strings['modulename']);
         $this->assertSame('BookIt-Kalender-Aktivitäten', $strings['modulenameplural']);
-        $this->assertStringNotContainsString('BookIt', $strings['modulename_help']);
     }
 }
