@@ -348,9 +348,11 @@ $string['messageprovider:bookit_booking_status_changed'] = 'Benachrichtigung bei
 $string['messageprovider:bookit_resource_status_changed'] = 'Benachrichtigung bei Änderung des Ressourcenstatus';
 $string['missing_role'] = 'Fehlende Rolle';
 $string['missingdata'] = 'Fehlende erforderliche Daten für Import';
-$string['modulename'] = 'BookIt-Kalender'; // Important: change lang_module_name_test too!
+// phpcs:ignore moodle.Files.LangFilesOrdering.UnexpectedComment / Important: change lang_module_name_test too.
+$string['modulename'] = 'BookIt-Kalender';
 $string['modulename_help'] = 'Der BookIt-Kalender ist ein Plugin für die Buchung von Services wie z.B. Prüfungsterminen, Räumen oder anderer Resscourcen.';
-$string['modulenameplural'] = 'BookIt-Kalender-Aktivitäten'; // Important: change lang_module_name_test too!
+// phpcs:ignore moodle.Files.LangFilesOrdering.UnexpectedComment / Important: change lang_module_name_test too.
+$string['modulenameplural'] = 'BookIt-Kalender-Aktivitäten';
 $string['n_seats'] = '{$a} Plätze';
 $string['new_checklistcategory'] = 'Neue Checklisten-Kategorie';
 $string['new_checklistitem'] = 'Neues Checklisten-Element';
