@@ -71,7 +71,7 @@ export function initPossibleStarttimesRefresh(cmId, exceptEventId = null) {
             extraAfterEl.value = '';
         }
     };
-    
+
     const starttimeEl = document.querySelector('.fitem:has(select[name="starttime"])');
     const starttimeExplanationEl = document.querySelector('.fitem:has(.form-control-static[data-name="starttime_explanation"])');
     const starttimeExplanationTextEl = starttimeExplanationEl.querySelector(

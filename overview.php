@@ -254,7 +254,7 @@ $selectedsemesterids = $hasexplicitsemesterfilter
 $hasexplicitsemesterfilter =
     $hasexplicitsemesterfilter || $hascookiesemesterfilter;
 
-// "My events" lists only current and future bookings; past ones are in "History".
+// My events" lists only current and future bookings; past ones are in "History".
 // Past terms are therefore no filter option there, and a stored past term must not stay selected invisibly.
 $ismyeventsview = !$canviewrequestworkspace && !$historyactive;
 if ($ismyeventsview) {
@@ -265,7 +265,7 @@ if ($ismyeventsview) {
     ));
 }
 
-// "History" lists only past bookings, so future terms are no filter option there either.
+// History" lists only past bookings, so future terms are no filter option there either.
 if ($historyactive) {
     $currentsemester = event_manager::get_current_semester();
     $selectedsemesterids = array_values(array_filter(
