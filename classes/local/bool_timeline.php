@@ -21,14 +21,8 @@
  * @copyright  2022 Justus Dieckmann University of Münster
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_bookit\local;
-/**
- * A data structure to save and edit values over ranges of time.
- *
- * @package    mod_bookit
- * @copyright  2022 Justus Dieckmann University of Münster
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
 // phpcs:disable moodle.Commenting.ValidTags.Invalid,moodle.Commenting.DocblockDescription.Missing
 /**
  * @SuppressWarnings(PHPMD)

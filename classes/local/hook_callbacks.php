@@ -35,9 +35,6 @@ use navigation_node;
 use pix_icon;
 use function has_capability;
 
-/**
- * Hook callbacks for BookIt plugin.
- */
 class hook_callbacks {
     /**
      * Hook callback for primary navigation extension.

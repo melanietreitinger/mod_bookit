@@ -132,7 +132,6 @@ final class request_workspace_table extends sql_table {
             array_search('participants', $columns, true) => new help_icon('overview_column_participants', 'mod_bookit'),
         ]);
         foreach (['myrole', 'participants', 'progress', 'checklist', 'resources', 'reactivate'] as $column) {
-        
             $this->no_sorting($column);
         }
         $this->sortable(true, 'starttime', SORT_DESC);
