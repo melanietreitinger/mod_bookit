@@ -65,12 +65,13 @@ class edit_weekplan_form extends moodleform {
 
     /**
      * Form validation funtion.
-     * @param $data
-     * @param $files
+     *
+     * @param array $data array of ("fieldname"=>value) of submitted data
+     * @param array $files array of uploaded files "element_name"=>tmp_file_path
      * @return array
      */
     #[Override]
-    public function validation($data, $files): array {
+    public function validation(array $data, array $files): array {
         $errors = [];
         [$parseerrors, $parsedweekplan] = weekplan_manager::parse_weekplan($data['weekplan']);
         if ($parseerrors) {
