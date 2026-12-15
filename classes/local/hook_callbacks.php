@@ -37,7 +37,7 @@ use pix_icon;
 use function has_capability;
 
 /**
- * Hook callbacks for BookIt plugin.
+ * Hook callbacks class.
  */
 class hook_callbacks {
     /**
