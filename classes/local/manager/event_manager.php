@@ -52,6 +52,17 @@ use stdClass;
  * @SuppressWarnings(PHPMD)
  */
 class event_manager {
+    /**
+     * Resolve the BookIt activity instance from its module context.
+     *
+     * @param context_module $context
+     * @return int
+     */
+    public static function get_bookitid_from_context(context_module $context): int {
+        $cm = get_coursemodule_from_id('bookit', $context->instanceid, 0, false, MUST_EXIST);
+        return (int)$cm->instance;
+    }
+
 // phpcs:enable moodle.Commenting.ValidTags.Invalid,moodle.Commenting.DocblockDescription.Missing
     /**
      * @var string[] Role shortnames whose holders may be assigned as support persons of an event.
@@ -125,9 +136,21 @@ class event_manager {
      * @return false|mixed|stdClass
      * @throws dml_exception
      */
-    public static function get_event(int $id): mixed {
+    public static function get_event(int $id, ?int $bookitid = null): mixed {
         global $DB;
-        $event = $DB->get_record('bookit_event', ['id' => $id]);
+        $conditions = ['id' => $id];
+        if ($bookitid !== null) {
+            $conditions['bookitid'] = $bookitid;
+        }
+        $event = $DB->get_record(
+            'bookit_event',
+            $conditions,
+            '*',
+            $bookitid === null ? IGNORE_MISSING : MUST_EXIST
+        );
+        if (!$event) {
+            return null;
+        }
         $eventresources = resource_manager::get_resources_of_event($id);
         foreach ($eventresources as $rid => $res) {
             $amountfield = 'resource_' . $rid;
@@ -143,26 +166,31 @@ class event_manager {
      *
      * @param string $starttime
      * @param string $endtime
-     * @param int|null $instanceid
+     * @param int|null $instanceid Course module ID.
      * @return array
      * @throws dml_exception|coding_exception
      */
     public static function get_events_in_timerange(string $starttime, string $endtime, int|null $instanceid): array {
         global $DB, $USER;
-        // ...@TODO use instance id.
+        $cm = get_coursemodule_from_id('bookit', $instanceid, 0, false, MUST_EXIST);
         $starttimestamp = DateTime::createFromFormat('Y-m-d H:i', $starttime)->getTimestamp();
         $endtimestamp = DateTime::createFromFormat('Y-m-d H:i', $endtime)->getTimestamp();
         $context = context_module::instance($instanceid);
         $observerrestricted = event_access_manager::is_observer_restricted_mode($context);
-        $facultylabels = self::get_faculties();
+        $facultylabels = self::get_faculties((int)$cm->instance);
         $sql = 'SELECT e.id, e.name, e.semester, e.institutionid, e.roomid, e.bookingstatus, e.starttime, e.endtime,
                     e.extratimebefore, e.extratimeafter, e.personinchargeid, e.otherexaminers, e.supportpersons,
                     e.usercreated, e.usermodified, r.eventcolor, r.name as roomname, r.shortname, r.location
                 FROM {bookit_event} e
                 LEFT JOIN {bookit_room} r ON r.id = e.roomid
-                WHERE endtime >= :starttime AND starttime <= :endtime
+                WHERE e.bookitid = :bookitid
+                    AND e.endtime >= :starttime AND e.starttime <= :endtime
                 ORDER BY starttime';
-        $params = ['starttime' => $starttimestamp, 'endtime' => $endtimestamp];
+        $params = [
+            'bookitid' => (int)$cm->instance,
+            'starttime' => $starttimestamp,
+            'endtime' => $endtimestamp,
+        ];
 
         $records = $DB->get_records_sql($sql, $params);
         $events = [];
@@ -296,7 +324,7 @@ class event_manager {
      * @return array
      * @throws dml_exception
      */
-    public static function get_events_for_examiner(int $userid): array {
+    public static function get_events_for_examiner(int $userid, ?int $bookitid = null): array {
         global $DB;
 
         // CSV membership checks, cross-DB using sql_concat + sql_like.
@@ -310,7 +338,19 @@ class event_manager {
         $supportcond   = "(COALESCE(e.supportpersons, '') <> '' AND " .
             $DB->sql_like($supportwrapped, ':likeuid4', false, false) . ")";
 
-        // 3. Main SQL query (works on all supported DBs).
+        $scopecondition = '';
+        $params = [
+            'uid1' => $userid,
+            'uid2' => $userid,
+            'likeuid3' => '%,' . $userid . ',%',
+            'likeuid4' => '%,' . $userid . ',%',
+        ];
+        if ($bookitid !== null) {
+            $scopecondition = 'e.bookitid = :bookitid AND ';
+            $params['bookitid'] = $bookitid;
+        }
+
+        // Main SQL query (works on all supported DBs).
         $sql = "
             SELECT
                 e.id,
@@ -331,20 +371,14 @@ class event_manager {
 
             FROM {bookit_event} e
             LEFT JOIN {bookit_room} r ON r.id = e.roomid
-            WHERE
+            WHERE $scopecondition (
                    e.personinchargeid = :uid1
                 OR e.usercreated    = :uid2
                 OR $otherexamcond
                 OR $supportcond
+                )
             ORDER BY e.starttime DESC, e.id DESC
         ";
-
-        $params = [
-                'uid1'     => $userid,
-                'uid2'     => $userid,
-                'likeuid3' => '%,' . $userid . ',%',
-                'likeuid4' => '%,' . $userid . ',%',
-        ];
 
         return $DB->get_records_sql($sql, $params);
     }
@@ -381,8 +415,9 @@ class event_manager {
             'workspace' => $workspace,
         ]));
         $assignmentfilter = $filters['assignmentfilter'] === 'assigned' ? 'assigned' : 'all';
-        $params = [];
-        $conditions = [];
+        $bookitid = self::get_bookitid_from_context($context);
+        $params = ['bookitid' => $bookitid];
+        $conditions = ['e.bookitid = :bookitid'];
 
         if ($workspace === 'openrequests') {
             [$statussql, $statusparams] = $DB->get_in_or_equal(
@@ -534,8 +569,8 @@ class event_manager {
      * @return int
      * @throws dml_exception
      */
-    public static function count_open_requests(): int {
-        return self::count_new_requests() + self::count_in_progress_requests();
+    public static function count_open_requests(?int $bookitid = null): int {
+        return self::count_new_requests($bookitid) + self::count_in_progress_requests($bookitid);
     }
 
     /**
@@ -544,12 +579,16 @@ class event_manager {
      * @return int
      * @throws dml_exception
      */
-    public static function count_new_requests(): int {
+    public static function count_new_requests(?int $bookitid = null): int {
         global $DB;
 
-        return (int)$DB->count_records('bookit_event', [
+        $conditions = [
             'bookingstatus' => event_access_manager::BOOKINGSTATUS_NEW,
-        ]);
+        ];
+        if ($bookitid !== null) {
+            $conditions['bookitid'] = $bookitid;
+        }
+        return (int)$DB->count_records('bookit_event', $conditions);
     }
 
     /**
@@ -558,12 +597,16 @@ class event_manager {
      * @return int
      * @throws dml_exception
      */
-    public static function count_in_progress_requests(): int {
+    public static function count_in_progress_requests(?int $bookitid = null): int {
         global $DB;
 
-        return (int)$DB->count_records('bookit_event', [
+        $conditions = [
             'bookingstatus' => event_access_manager::BOOKINGSTATUS_IN_PROGRESS,
-        ]);
+        ];
+        if ($bookitid !== null) {
+            $conditions['bookitid'] = $bookitid;
+        }
+        return (int)$DB->count_records('bookit_event', $conditions);
     }
 
     /**
@@ -578,7 +621,7 @@ class event_manager {
      * @return array  [int institutionid => string name]
      * @throws \dml_exception
      */
-    public static function get_faculties(): array {
+    public static function get_faculties(?int $bookitid = null): array {
         global $DB;
 
         // Active institutions from settings.
@@ -590,11 +633,13 @@ class event_manager {
         }
 
         // Institution IDs that are referenced by existing events.
+        $eventwhere = $bookitid === null ? '' : ' AND bookitid = :bookitid';
+        $eventparams = $bookitid === null ? [] : ['bookitid' => $bookitid];
         $fromevents = $DB->get_fieldset_sql("
             SELECT DISTINCT institutionid
               FROM {bookit_event}
-             WHERE institutionid IS NOT NULL
-        ");
+             WHERE institutionid IS NOT NULL $eventwhere
+        ", $eventparams);
 
         // Include referenced-but-inactive institutions.
         if (!empty($fromevents)) {
@@ -1259,8 +1304,10 @@ class event_manager {
         $params = [
             'starttime' => $starttime,
             'endtime' => $endtime,
+            'bookitid' => self::get_bookitid_from_context($context),
         ];
         $conditions = [
+            'e.bookitid = :bookitid',
             'e.endtime >= :starttime',
             'e.starttime <= :endtime',
         ];
@@ -1656,17 +1703,22 @@ class event_manager {
      * @return int
      * @throws dml_exception
      */
-    public static function count_confirmed_requests(?int $referencetime = null): int {
+    public static function count_confirmed_requests(?int $referencetime = null, ?int $bookitid = null): int {
         global $DB;
 
         $referencetime ??= time();
+        $bookitcondition = $bookitid === null ? '' : ' AND bookitid = :bookitid';
+        $params = [
+            'status' => event_access_manager::BOOKINGSTATUS_CONFIRMED,
+            'referencetime' => $referencetime,
+        ];
+        if ($bookitid !== null) {
+            $params['bookitid'] = $bookitid;
+        }
         return (int)$DB->count_records_select(
             'bookit_event',
-            'bookingstatus = :status AND endtime >= :referencetime',
-            [
-                'status' => event_access_manager::BOOKINGSTATUS_CONFIRMED,
-                'referencetime' => $referencetime,
-            ]
+            'bookingstatus = :status AND endtime >= :referencetime' . $bookitcondition,
+            $params
         );
     }
 
@@ -1676,15 +1728,21 @@ class event_manager {
      * @return int
      * @throws dml_exception
      */
-    public static function count_rejected_requests(): int {
+    public static function count_rejected_requests(?int $bookitid = null): int {
         global $DB;
 
+        $where = self::get_rejected_requests_where_sql();
+        $params = self::get_rejected_requests_params();
+        if ($bookitid !== null) {
+            $where .= ' AND e.bookitid = :bookitid';
+            $params['bookitid'] = $bookitid;
+        }
         return (int)$DB->get_field_sql(
             "
                 SELECT COUNT(1)
                   FROM {bookit_event} e
-                 WHERE " . self::get_rejected_requests_where_sql(),
-            self::get_rejected_requests_params()
+                 WHERE $where",
+            $params
         );
     }
 
@@ -2138,17 +2196,20 @@ class event_manager {
         $starttimestamp = DateTime::createFromFormat('Y-m-d H:i', $starttime)->getTimestamp();
         $endtimestamp = DateTime::createFromFormat('Y-m-d H:i', $endtime)->getTimestamp();
         $observerrestricted = event_access_manager::is_observer_restricted_mode($context);
-        $facultylabels = self::get_faculties();
+        $cm = get_coursemodule_from_id('bookit', $context->instanceid, 0, false, MUST_EXIST);
+        $facultylabels = self::get_faculties((int)$cm->instance);
 
         $sql = 'SELECT e.id, e.name, e.semester, e.institutionid, e.roomid, e.bookingstatus, e.starttime, e.endtime,
                     e.extratimebefore, e.extratimeafter, e.personinchargeid, e.otherexaminers, e.supportpersons,
                     e.usercreated, e.usermodified, r.eventcolor, r.name as roomname, r.shortname, r.location
                 FROM {bookit_event} e
                 LEFT JOIN {bookit_room} r ON r.id = e.roomid
-                WHERE e.bookingstatus = :status
+                WHERE e.bookitid = :bookitid
+                  AND e.bookingstatus = :status
                   AND e.endtime >= :starttime AND e.starttime <= :endtime
                 ORDER BY e.starttime';
         $records = $DB->get_records_sql($sql, [
+            'bookitid' => (int)$cm->instance,
             'status' => event_access_manager::BOOKINGSTATUS_CANCELED,
             'starttime' => $starttimestamp,
             'endtime' => $endtimestamp,

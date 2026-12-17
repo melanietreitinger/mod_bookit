@@ -107,7 +107,10 @@ class update_event_booking_status extends external_api {
             throw new \invalid_parameter_exception('Invalid booking status: ' . $params['status']);
         }
 
-        $event = $DB->get_record('bookit_event', ['id' => $params['eventid']], '*', MUST_EXIST);
+        $event = $DB->get_record('bookit_event', [
+            'id' => $params['eventid'],
+            'bookitid' => (int)$cm->instance,
+        ], '*', MUST_EXIST);
         $oldstatus = (int)($event->bookingstatus ?? event_access_manager::BOOKINGSTATUS_NEW);
         $effectivestatus = event_manager::resolve_requested_booking_status($event, (int)$params['status']);
 

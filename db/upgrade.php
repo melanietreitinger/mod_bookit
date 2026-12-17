@@ -56,5 +56,54 @@ function xmldb_bookit_upgrade(int $oldversion): bool {
         upgrade_mod_savepoint(true, 2026102600, 'bookit');
     }
 
+    if ($oldversion < 2026121700) {
+        $eventtable = new xmldb_table('bookit_event');
+        $bookitid = new xmldb_field(
+            'bookitid',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            null,
+            null,
+            null,
+            'id'
+        );
+        if (!$dbman->field_exists($eventtable, $bookitid)) {
+            $dbman->add_field($eventtable, $bookitid);
+        }
+
+        $bookitidindex = new xmldb_index('bookitid_starttime', XMLDB_INDEX_NOTUNIQUE, ['bookitid', 'starttime']);
+        if (!$dbman->index_exists($eventtable, $bookitidindex)) {
+            $dbman->add_index($eventtable, $bookitidindex);
+        }
+
+        $bookitidkey = new xmldb_key('bookitid_fk', XMLDB_KEY_FOREIGN, ['bookitid'], 'bookit', ['id']);
+        $dbman->add_key($eventtable, $bookitidkey);
+
+        // Assign existing events automatically where there is exactly one activity.
+        $instances = $DB->get_records('bookit', [], 'id ASC', 'id');
+        if (count($instances) === 1) {
+            $instance = reset($instances);
+            $DB->set_field_select('bookit_event', 'bookitid', (int)$instance->id, 'bookitid IS NULL');
+        }
+
+        // The event-resource relation must reference events, not activity instances.
+        $eventresourcetable = new xmldb_table('bookit_event_resource');
+        $eventidkey = new xmldb_key('eventid_fk', XMLDB_KEY_FOREIGN, ['eventid'], 'bookit', ['id']);
+        $dbman->drop_key($eventresourcetable, $eventidkey);
+        $eventidkey = new xmldb_key('eventid_fk', XMLDB_KEY_FOREIGN, ['eventid'], 'bookit_event', ['id']);
+        $dbman->add_key($eventresourcetable, $eventidkey);
+
+        upgrade_mod_savepoint(true, 2026121700, 'bookit');
+    }
+
+    if ($oldversion < 2026121701) {
+        if ($DB->record_exists('bookit', ['id' => 1])) {
+            $DB->set_field_select('bookit_event', 'bookitid', 1, 'bookitid IS NULL');
+        }
+
+        upgrade_mod_savepoint(true, 2026121701, 'bookit');
+    }
+
     return true;
 }

@@ -121,6 +121,8 @@ class mod_bookit_generator extends testing_module_generator {
             time(),
             [
             ],
+            null,
+            isset($event['bookitid']) ? (int)$event['bookitid'] : null,
         );
 
         $e->save($userid);

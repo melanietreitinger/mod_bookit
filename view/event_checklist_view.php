@@ -37,7 +37,7 @@ $cmid    = required_param('id', PARAM_INT);
 
 $cm     = get_coursemodule_from_id('bookit', $cmid, 0, false, MUST_EXIST);
 $course = $DB->get_record('course', ['id' => $cm->course], '*', MUST_EXIST);
-$event  = $DB->get_record('bookit_event', ['id' => $eventid], '*', MUST_EXIST);
+$event  = $DB->get_record('bookit_event', ['id' => $eventid, 'bookitid' => (int)$cm->instance], '*', MUST_EXIST);
 
 require_login($course, true, $cm);
 $context = context_module::instance($cm->id);

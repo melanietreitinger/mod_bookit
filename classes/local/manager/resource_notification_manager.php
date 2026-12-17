@@ -62,7 +62,11 @@ class resource_notification_manager {
     ): int {
         global $DB, $USER;
 
-        $event = $DB->get_record('bookit_event', ['id' => $eventid]);
+        $cm = get_coursemodule_from_id('bookit', $cmid, 0, false, MUST_EXIST);
+        $event = $DB->get_record('bookit_event', [
+            'id' => $eventid,
+            'bookitid' => (int)$cm->instance,
+        ]);
         if (!$event) {
             return 0;
         }

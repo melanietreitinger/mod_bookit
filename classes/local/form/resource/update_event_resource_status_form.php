@@ -94,9 +94,14 @@ class update_event_resource_status_form extends dynamic_form {
         global $DB;
 
         $data = $this->get_data();
+        $cmid = (int)$data->cmid;
+        $cm = get_coursemodule_from_id('bookit', $cmid, 0, false, MUST_EXIST);
 
         // Verify event exists before acting on it.
-        $DB->get_record('bookit_event', ['id' => (int)$data->eventid], '*', MUST_EXIST);
+        $DB->get_record('bookit_event', [
+            'id' => (int)$data->eventid,
+            'bookitid' => (int)$cm->instance,
+        ], '*', MUST_EXIST);
 
         $status = bookit_resource_status::from($data->status);
 

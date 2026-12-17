@@ -83,7 +83,10 @@ class toggle_event_checklist_item extends external_api {
         }
 
         // Verify event exists before acting on it.
-        $event = $DB->get_record('bookit_event', ['id' => $params['eventid']], '*', MUST_EXIST);
+        $event = $DB->get_record('bookit_event', [
+            'id' => $params['eventid'],
+            'bookitid' => (int)$cm->instance,
+        ], '*', MUST_EXIST);
         $item = bookit_checklist_item::from_database($params['checklistitemid']);
         $userroleids = checklist_manager::get_user_bookit_role_ids((int)$USER->id);
 

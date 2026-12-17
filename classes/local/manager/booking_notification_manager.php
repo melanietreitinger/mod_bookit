@@ -50,7 +50,11 @@ class booking_notification_manager {
     public static function notify_status_changed(int $cmid, int $eventid, int $oldstatus, int $newstatus): int {
         global $DB;
 
-        $event = $DB->get_record('bookit_event', ['id' => $eventid]);
+        $cm = get_coursemodule_from_id('bookit', $cmid, 0, false, MUST_EXIST);
+        $event = $DB->get_record('bookit_event', [
+            'id' => $eventid,
+            'bookitid' => (int)$cm->instance,
+        ]);
         if (!$event) {
             return 0;
         }

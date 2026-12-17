@@ -275,11 +275,17 @@ class get_possible_starttimes extends external_api {
     private static function inject_editing_event_starttime(
         array $starttimes,
         int $excepteventid,
+        int $bookitid,
         \DateTime $date
     ): array {
         global $DB;
 
-        $event = $DB->get_record('bookit_event', ['id' => $excepteventid], 'starttime', MUST_EXIST);
+        $event = $DB->get_record(
+            'bookit_event',
+            ['id' => $excepteventid, 'bookitid' => $bookitid],
+            'starttime',
+            MUST_EXIST
+        );
         $currentstarttime = (int)$event->starttime;
         if ($currentstarttime <= 0) {
             return $starttimes;
@@ -325,6 +331,8 @@ class get_possible_starttimes extends external_api {
         int $extratimebefore = -1,
         int $extratimeafter = -1
     ): array {
+        global $DB;
+
         [
             'cmid' => $cmid,
             'year' => $year,
@@ -348,9 +356,16 @@ class get_possible_starttimes extends external_api {
             'extratimebefore' => $extratimebefore,
             'extratimeafter' => $extratimeafter,
         ]);
+        $cm = get_coursemodule_from_id('bookit', $cmid, 0, false, MUST_EXIST);
         $context = \context_module::instance($cmid);
         self::validate_context($context);
         require_capability('mod/bookit:addevent', $context);
+        if ($excepteventid !== null) {
+            $DB->get_record('bookit_event', [
+                'id' => $excepteventid,
+                'bookitid' => (int)$cm->instance,
+            ], 'id', MUST_EXIST);
+        }
         $allowpast = event_access_manager::can_manage_past_bookings($context);
 
         $selectedroom = room::get_record(['id' => $roomid], MUST_EXIST);
@@ -437,7 +452,12 @@ class get_possible_starttimes extends external_api {
             }
         }
         if ($allowpast && $excepteventid) {
-            $starttimes = self::inject_editing_event_starttime($starttimes, $excepteventid, $date);
+            $starttimes = self::inject_editing_event_starttime(
+                $starttimes,
+                $excepteventid,
+                (int)$cm->instance,
+                $date
+            );
             if (!empty($starttimes)) {
                 $status = null;
             }

@@ -89,7 +89,10 @@ class update_event_resource_status extends external_api {
         }
 
         // Verify event exists before acting on it.
-        $DB->get_record('bookit_event', ['id' => $params['eventid']], '*', MUST_EXIST);
+        $DB->get_record('bookit_event', [
+            'id' => $params['eventid'],
+            'bookitid' => (int)$cm->instance,
+        ], '*', MUST_EXIST);
 
         $updated = event_resource_manager::update_status(
             $params['eventid'],

@@ -71,6 +71,7 @@ class bookit_event {
      * @param int|null $timemodified
      * @param array $resources
      * @param int|null $totalparticipantsamount
+     * @param int|null $bookitid
      */
     public function __construct(
         /** @var int $id */
@@ -125,6 +126,8 @@ class bookit_event {
         public array $resources,
         /** @var int|null $totalparticipantsamount Actual total number of participants */
         public ?int $totalparticipantsamount = null,
+        /** @var int|null $bookitid Owning BookIt activity instance */
+        public ?int $bookitid = null,
     ) {
     }
 
@@ -135,9 +138,13 @@ class bookit_event {
      * @return self
      * @throws dml_exception|coding_exception
      */
-    public static function from_database(int $id): self {
+    public static function from_database(int $id, ?int $bookitid = null): self {
         global $DB;
-        $record = $DB->get_record('bookit_event', ['id' => $id], '*', MUST_EXIST);
+        $conditions = ['id' => $id];
+        if ($bookitid !== null) {
+            $conditions['bookitid'] = $bookitid;
+        }
+        $record = $DB->get_record('bookit_event', $conditions, '*', MUST_EXIST);
 
         $mappings = $DB->get_records('bookit_event_resource', ['eventid' => $record->id]);
         $map = [];
@@ -194,6 +201,7 @@ class bookit_event {
             $record->timemodified ?? null,
             $record->resources ?? [],
             $record->totalparticipantsamount ?? null,
+            isset($record->bookitid) ? (int)$record->bookitid : null,
         );
     }
 

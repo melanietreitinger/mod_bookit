@@ -77,10 +77,11 @@ class edit_event_form extends dynamic_form {
 
         // Define variables.
         $context = $this->get_context_for_dynamic_submission();
+        $bookitid = event_manager::get_bookitid_from_context($context);
         $resourcesenabled = event_access_manager::is_resources_enabled();
         $caneditinternal = has_capability('mod/bookit:editinternal', $context);
         $eventid = $this->optional_param('id', null, PARAM_INT);
-        $existingevent = !empty($eventid) ? event_manager::get_event($eventid) : null;
+        $existingevent = !empty($eventid) ? event_manager::get_event($eventid, $bookitid) : null;
         $participantpastreadonly = $existingevent
             && event_access_manager::should_block_participant_past_edit($existingevent, $context, (int)$USER->id);
         $caneditevent = has_capability('mod/bookit:editevent', $context)
@@ -717,7 +718,11 @@ class edit_event_form extends dynamic_form {
         $bookingcompleted = false;
         $bookedresources = [];
         if (!empty($eventid) && $resourcesenabled) {
-            $eventrec = $DB->get_record('bookit_event', ['id' => $eventid], 'bookingstatus');
+            $eventrec = $DB->get_record(
+                'bookit_event',
+                ['id' => $eventid, 'bookitid' => $bookitid],
+                'bookingstatus'
+            );
             if ($eventrec && (int)$eventrec->bookingstatus >= 2) {
                 $bookingcompleted = true;
                 foreach (resource_manager::get_resources_of_event($eventid) as $rid => $br) {
@@ -767,8 +772,9 @@ class edit_event_form extends dynamic_form {
         $cancancelonly = (bool)($mform->getElementValue('cancelonly')[0] ?? 0);
 
         $context = $this->get_context_for_dynamic_submission();
+        $bookitid = event_manager::get_bookitid_from_context($context);
         $currenteventid = (int)($data->id ?? $this->event->id ?? 0);
-        $existingevent = $currenteventid > 0 ? event_manager::get_event($currenteventid) : null;
+        $existingevent = $currenteventid > 0 ? event_manager::get_event($currenteventid, $bookitid) : null;
         $participantpastreadonly = $existingevent
             && event_access_manager::should_block_participant_past_edit($existingevent, $context, (int)$USER->id);
 
@@ -927,10 +933,11 @@ class edit_event_form extends dynamic_form {
 
         $e = new StdClass();
         $id = $this->optional_param('id', null, PARAM_INT);
+        $bookitid = event_manager::get_bookitid_from_context($this->get_context_for_dynamic_submission());
         $config = get_config('mod_bookit');
 
         if (!empty($id)) {
-            $e = event_manager::get_event($id);
+            $e = event_manager::get_event($id, $bookitid);
             $date = (new \DateTime())->setTimestamp($e->starttime);
             $date->setTime(0, 0);
             $e->startdate = $date->getTimestamp();
@@ -983,12 +990,13 @@ class edit_event_form extends dynamic_form {
         global $USER;
 
         $context = $this->get_context_for_dynamic_submission();
+        $bookitid = event_manager::get_bookitid_from_context($context);
         $eventid = $this->optional_param('id', null, PARAM_INT);
         if (empty($eventid)) {
             return;
         }
 
-        $event = event_manager::get_event($eventid);
+        $event = event_manager::get_event($eventid, $bookitid);
         if (event_access_manager::is_observer_restricted_mode($context)) {
             throw new moodle_exception('observer_no_detail_access', 'mod_bookit');
         }
@@ -1013,6 +1021,7 @@ class edit_event_form extends dynamic_form {
         $formdata = $this->get_data();
         $config = get_config('mod_bookit');
         $context = $this->get_context_for_dynamic_submission();
+        $bookitid = event_manager::get_bookitid_from_context($context);
         $currentevent = null;
         $submittedstarttime = $this->optional_param('starttime', null, PARAM_INT);
         $submittedduration = $this->optional_param('duration', null, PARAM_INT);
@@ -1028,8 +1037,8 @@ class edit_event_form extends dynamic_form {
         $currentrecord = null;
 
         if (!empty($formdata->id)) {
-            $currentevent = bookit_event::from_database((int)$formdata->id);
-            $currentrecord = event_manager::get_event((int)$formdata->id);
+            $currentevent = bookit_event::from_database((int)$formdata->id, $bookitid);
+            $currentrecord = event_manager::get_event((int)$formdata->id, $bookitid);
             $participantpastreadonly = event_access_manager::should_block_participant_past_edit(
                 $currentrecord,
                 $context,
@@ -1260,6 +1269,7 @@ class edit_event_form extends dynamic_form {
                 }
             }
         }
+        $formdata->bookitid = $bookitid;
         $event = bookit_event::from_record($formdata);
         $cmid = (int)$this->optional_param('cmid', 0, PARAM_INT);
         $persistedevent = event_manager::save_event_with_lifecycle_tracking(
@@ -1270,7 +1280,7 @@ class edit_event_form extends dynamic_form {
             $cmid > 0 ? $cmid : null
         );
         if ($bookingstatustransition !== null) {
-            $persistedrecord = event_manager::get_event((int)$persistedevent->id);
+            $persistedrecord = event_manager::get_event((int)$persistedevent->id, $bookitid);
             event_manager::transition_booking_status(
                 $persistedrecord,
                 $bookingstatustransition,
@@ -1578,12 +1588,13 @@ class edit_event_form extends dynamic_form {
     public function validation($data, $files): array {
         global $USER;
         $context = $this->get_context_for_dynamic_submission();
+        $bookitid = event_manager::get_bookitid_from_context($context);
         $canmanagepastbookings = event_access_manager::can_manage_past_bookings($context);
         $existingevent = null;
         $submittedstarttime = $this->_ajaxformdata['starttime'] ?? null;
         $resourcesenabled = event_access_manager::is_resources_enabled();
         if (!empty($data['id'])) {
-            $existingevent = event_manager::get_event((int)$data['id']);
+            $existingevent = event_manager::get_event((int)$data['id'], $bookitid);
             $participantpastreadonly = event_access_manager::should_block_participant_past_edit(
                 $existingevent,
                 $context,

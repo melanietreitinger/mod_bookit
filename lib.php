@@ -141,8 +141,8 @@ function bookit_extend_settings_navigation(
     }
 
     if ($canviewrequestworkspace) {
-        $newcount = \mod_bookit\local\manager\event_manager::count_new_requests();
-        $inprogresscount = \mod_bookit\local\manager\event_manager::count_in_progress_requests();
+        $newcount = \mod_bookit\local\manager\event_manager::count_new_requests((int)$PAGE->cm->instance);
+        $inprogresscount = \mod_bookit\local\manager\event_manager::count_in_progress_requests((int)$PAGE->cm->instance);
         $bookitrenderer = $PAGE->get_renderer('mod_bookit');
         $label = $bookitrenderer->render(new \mod_bookit\output\request_workspace_nav_label($newcount, $inprogresscount));
         $url = new moodle_url('/mod/bookit/overview.php', ['id' => $PAGE->cm->id, 'tab' => 'allrequests']);

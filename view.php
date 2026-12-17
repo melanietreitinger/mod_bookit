@@ -63,7 +63,7 @@ foreach ([0, 1, 2, 3, 4] as $statusvalue) {
 }
 
 $rooms = resource_manager::get_rooms();
-$faculties = event_manager::get_faculties();
+$faculties = event_manager::get_faculties((int)$moduleinstance->id);
 
 // Log view event of calendar.
 $event = course_module_viewed::create([
@@ -242,7 +242,10 @@ $PAGE->requires->js_call_amd(
 
 // Open a directly linked booking request (#48).
 if ($eventid > 0) {
-    $linkedevent = $DB->get_record('bookit_event', ['id' => $eventid]);
+    $linkedevent = $DB->get_record('bookit_event', [
+        'id' => $eventid,
+        'bookitid' => (int)$moduleinstance->id,
+    ]);
 
     if (
         $linkedevent

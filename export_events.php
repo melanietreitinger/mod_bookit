@@ -80,19 +80,27 @@ if (!empty($ids)) {
     if ($viewalldetailsofevent) {
         $sql = "SELECT *
                     FROM {bookit_event}
-                WHERE id $in";
+                WHERE id $in
+                  AND bookitid = :bookitid";
+        $inparams['bookitid'] = (int)$cm->instance;
         $events = $DB->get_records_sql($sql, $inparams);
     } else if ($viewalldetailsofownevent) {
         $like = $DB->sql_like('otherexaminers', ':otherex');
         $sql  = "SELECT *
                     FROM {bookit_event}
                     WHERE id $in
+                    AND bookitid = :bookitid
                     AND (
                         usercreated = :uid
                         OR personinchargeid = :uid2
                         OR $like
                     )";
-        $params = $inparams + ['uid' => $USER->id, 'uid2' => $USER->id, 'otherex' => $USER->id];
+        $params = $inparams + [
+            'bookitid' => (int)$cm->instance,
+            'uid' => $USER->id,
+            'uid2' => $USER->id,
+            'otherex' => $USER->id,
+        ];
         $events = $DB->get_records_sql($sql, $params);
     } else {
         // No details capability: nothing exportable.
@@ -136,19 +144,23 @@ if (!empty($ids)) {
         if ($viewalldetailsofevent) {
             $sql = "SELECT *
                       FROM {bookit_event}
-                     WHERE id $idinsql";
+                     WHERE id $idinsql
+                       AND bookitid = :bookitid";
+            $idparams['bookitid'] = (int)$cm->instance;
             $events = $DB->get_records_sql($sql, $idparams);
         } else if ($viewalldetailsofownevent) {
             $like = $DB->sql_like('otherexaminers', ':otherex');
             $sql  = "SELECT *
                         FROM {bookit_event}
                        WHERE id $idinsql
+                          AND bookitid = :bookitid
                          AND (
                              usercreated = :uid
                              OR personinchargeid = :uid2
                              OR $like
                          )";
             $params = $idparams + [
+                'bookitid' => (int)$cm->instance,
                 'uid' => $USER->id,
                 'uid2' => $USER->id,
                 'otherex' => $USER->id,

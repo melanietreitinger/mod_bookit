@@ -544,7 +544,7 @@ if ($canviewrequestworkspace) {
     $events = event_manager::filter_events_by_assignment($events, (int)$USER->id, $assignmentfilter);
 } else {
     $overviewfilters['assignmentfilter'] = $assignmentfilter;
-    $events = event_manager::get_events_for_examiner($USER->id);
+    $events = event_manager::get_events_for_examiner($USER->id, (int)$cm->instance);
     $events = event_manager::filter_overview_events(
         $events,
         $overviewfilters,
@@ -581,7 +581,7 @@ $facultyoptions = [[
     'label' => get_string('overview_filter_all_faculties', 'mod_bookit'),
     'selected' => $selectedfacultyid === 0,
 ]];
-foreach (event_manager::get_faculties() as $value => $label) {
+foreach (event_manager::get_faculties((int)$cm->instance) as $value => $label) {
     $facultyoptions[] = [
         'value' => (string)$value,
         'label' => $label,

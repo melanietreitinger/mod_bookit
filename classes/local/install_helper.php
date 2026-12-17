@@ -1859,6 +1859,14 @@ class install_helper {
             return false;
         }
 
+        $bookitid = $DB->get_field_sql('SELECT MIN(id) FROM {bookit}');
+        if (empty($bookitid)) {
+            if ($verbose) {
+                mtrace('No BookIt activity exists. Create the activity before adding demo events.');
+            }
+            return false;
+        }
+
         if ($verbose) {
             mtrace('Creating demo booking events...');
         }
@@ -1926,6 +1934,7 @@ class install_helper {
             $room = $rooms[$data['roomidx'] % count($rooms)];
             $event = new \stdClass();
             $event->name = $data['name'];
+            $event->bookitid = (int)$bookitid;
             $event->starttime = $data['start'];
             $event->endtime = $data['end'];
             $event->duration = $data['end'] - $data['start'];

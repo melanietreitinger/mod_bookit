@@ -24,6 +24,7 @@
 
 namespace mod_bookit\customfield;
 
+use core_customfield\api;
 use core_customfield\field_controller;
 
 /**
@@ -114,5 +115,39 @@ class event_handler extends \core_customfield\handler {
      */
     public function can_view(field_controller $field, int $instanceid): bool {
         return true;
+    }
+
+    /**
+     * Restores custom field data for an event from a backup.
+     *
+     * @param \restore_task $task
+     * @param array $data
+     * @return int|null
+     */
+    public function restore_instance_data_from_backup(\restore_task $task, array $data): ?int {
+        $eventid = (int)$data['newevent'];
+        $context = $this->get_instance_context($eventid);
+        $fields = $this->get_editable_fields($eventid);
+        $records = api::get_instance_fields_data($fields, $eventid);
+        $target = $task->get_target();
+        $override = ($target != \backup::TARGET_CURRENT_ADDING && $target != \backup::TARGET_EXISTING_ADDING);
+
+        foreach ($records as $record) {
+            $field = $record->get_field();
+            if ($field->get('shortname') !== $data['shortname'] || $field->get('type') !== $data['type']) {
+                continue;
+            }
+            if (!$record->get('id') || $override) {
+                $value = $data[$record->datafield()];
+                $record->set($record->datafield(), $value);
+                $record->set('value', $value);
+                $record->set('valueformat', $data['valueformat']);
+                $record->set('valuetrust', !empty($data['valuetrust']));
+                $record->set('contextid', $context->id);
+                $record->save();
+            }
+            return (int)$record->get('id');
+        }
+        return null;
     }
 }
