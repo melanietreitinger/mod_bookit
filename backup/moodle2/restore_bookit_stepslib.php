@@ -42,26 +42,159 @@ class restore_bookit_activity_structure_step extends restore_activity_structure_
      */
     protected function define_structure() {
         $paths = [];
-        $userinfo = $this->get_setting_value('userinfo');
-
-        $paths[] = new restore_path_element('test', 'test');
+        $paths[] = new restore_path_element('bookit', '/activity/bookit');
+        $paths[] = new restore_path_element('bookit_event', '/activity/bookit/events/event');
+        $paths[] = new restore_path_element(
+            'bookit_event_customfield',
+            '/activity/bookit/events/event/eventcustomfields/eventcustomfield'
+        );
+        $paths[] = new restore_path_element(
+            'bookit_event_resource',
+            '/activity/bookit/events/event/eventresources/eventresource'
+        );
+        $paths[] = new restore_path_element(
+            'bookit_event_checklist_state',
+            '/activity/bookit/events/event/checkliststates/checkliststate'
+        );
+        $paths[] = new restore_path_element(
+            'bookit_event_history',
+            '/activity/bookit/events/event/historyentries/historyentry'
+        );
 
         return $this->prepare_activity_structure($paths);
     }
 
     /**
-     * Processes the test restore data.
+     * Processes the BookIt activity restore data.
      *
      * @param array $data Parsed element data.
      */
-    protected function process_test($data) {
-        return;
+    protected function process_bookit($data) {
+        global $DB;
+
+        $data = (object) $data;
+        $oldid = $data->id;
+        $data->course = $this->get_courseid();
+
+        $newitemid = $DB->insert_record('bookit', $data);
+        $this->apply_activity_instance($newitemid);
+        $this->set_mapping('bookit', $oldid, $newitemid);
+    }
+
+    /**
+     * Restores an event and maps it to the restored BookIt activity.
+     *
+     * @param array $data Parsed element data.
+     */
+    protected function process_bookit_event($data) {
+        global $DB;
+
+        $data = (object)$data;
+        $oldid = (int)$data->id;
+        $data->bookitid = $this->get_new_parentid('bookit');
+        $data->otherexaminers = $this->remap_user_list($data->otherexaminers ?? '');
+        $data->supportpersons = $this->remap_user_list($data->supportpersons ?? '');
+
+        foreach (['roomid' => 'bookit_room', 'institutionid' => 'bookit_institution'] as $field => $table) {
+            if (!empty($data->$field) && !$DB->record_exists($table, ['id' => $data->$field])) {
+                throw new \moodle_exception('invalidrecord', 'error', '', $table . ' id ' . $data->$field);
+            }
+        }
+
+        $newid = $DB->insert_record('bookit_event', $data);
+        $this->set_mapping('bookit_event', $oldid, $newid);
+    }
+
+    /**
+     * Restores a custom field value for an event.
+     *
+     * @param array $data Parsed element data.
+     */
+    protected function process_bookit_event_customfield($data) {
+        $data['newevent'] = $this->get_new_parentid('bookit_event');
+        $handler = \mod_bookit\customfield\event_handler::create();
+        $newid = $handler->restore_instance_data_from_backup($this->task, $data);
+        if ($newid) {
+            $handler->restore_define_structure($this, $newid, $data['id']);
+        }
+    }
+
+    /**
+     * Restores an event's resource link to the target site's shared resource catalog.
+     *
+     * @param array $data Parsed element data.
+     */
+    protected function process_bookit_event_resource($data) {
+        global $DB;
+
+        $data = (object)$data;
+        $oldid = (int)$data->id;
+        $data->eventid = $this->get_new_parentid('bookit_event');
+        if (!$DB->record_exists('bookit_resource', ['id' => $data->resourceid])) {
+            throw new \moodle_exception('invalidrecord', 'error', '', 'bookit_resource id ' . $data->resourceid);
+        }
+
+        $newid = $DB->insert_record('bookit_event_resource', $data);
+        $this->set_mapping('bookit_event_resource', $oldid, $newid);
+    }
+
+    /**
+     * Restores an event's state against the target site's shared checklist items.
+     *
+     * @param array $data Parsed element data.
+     */
+    protected function process_bookit_event_checklist_state($data) {
+        global $DB;
+
+        $data = (object)$data;
+        $data->eventid = $this->get_new_parentid('bookit_event');
+        if (!$DB->record_exists('bookit_checklist_item', ['id' => $data->checklistitemid])) {
+            throw new \moodle_exception(
+                'invalidrecord',
+                'error',
+                '',
+                'bookit_checklist_item id ' . $data->checklistitemid
+            );
+        }
+
+        $DB->insert_record('bookit_event_checklist_state', $data);
+    }
+
+    /**
+     * Restores a booking history entry.
+     *
+     * @param array $data Parsed element data.
+     */
+    protected function process_bookit_event_history($data) {
+        global $DB;
+
+        $data = (object)$data;
+        $data->eventid = $this->get_new_parentid('bookit_event');
+        $DB->insert_record('bookit_event_history', $data);
+    }
+
+    /**
+     * Remap a comma-separated list of user IDs.
+     *
+     * @param string $userids
+     * @return string
+     */
+    private function remap_user_list(string $userids): string {
+        $mappedids = [];
+        foreach (array_filter(array_map('intval', explode(',', $userids))) as $userid) {
+            $mappedid = $this->get_mappingid('user', $userid, 0);
+            if ($mappedid) {
+                $mappedids[] = (int)$mappedid;
+            }
+        }
+
+        return implode(',', array_unique($mappedids));
     }
 
     /**
      * Defines post-execution actions.
      */
     protected function after_execute() {
-        return;
+        $this->add_related_files('mod_bookit', 'intro', null);
     }
 }

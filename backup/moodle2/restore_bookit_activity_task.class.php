@@ -57,8 +57,7 @@ class restore_bookit_activity_task extends restore_activity_task {
      */
     public static function define_decode_contents() {
         $contents = [];
-
-        // Define the contents.
+        $contents[] = new restore_decode_content('bookit', ['intro'], 'bookit');
 
         return $contents;
     }
@@ -70,8 +69,8 @@ class restore_bookit_activity_task extends restore_activity_task {
      */
     public static function define_decode_rules() {
         $rules = [];
-
-        // Define the rules.
+        $rules[] = new restore_decode_rule('BOOKITVIEWBYID', '/mod/bookit/view.php?id=$1', 'course_module');
+        $rules[] = new restore_decode_rule('BOOKITINDEX', '/mod/bookit/index.php?id=$1', 'course');
 
         return $rules;
     }
