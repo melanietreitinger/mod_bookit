@@ -33,11 +33,7 @@ require_course_login($course);
 
 $coursecontext = context_course::instance($course->id);
 
-$event = \mod_bookit\event\course_module_instance_list_viewed::create([
-    'context' => $modulecontext,
-]);
-$event->add_record_snapshot('course', $course);
-$event->trigger();
+\mod_bookit\event\course_module_instance_list_viewed::create_from_course($course)->trigger();
 
 $PAGE->set_url('/mod/bookit/index.php', ['id' => $id]);
 $PAGE->set_title(format_string($course->fullname));
